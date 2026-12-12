@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ရွှေရက် (Shwe Yat) — UI/UX Prototype</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Myanmar"', 'Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF8F5',
+            tealDeep: '#0F5C5C',
+            tealDark: '#0A3F3F',
+            goldMuted: '#C89B3C',
+            goldSoft: '#F5EBD3',
+            inkDark: '#121818',
+            cardDark: '#1A2424',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Noto Sans Myanmar', 'Inter', system-ui, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .phone-scroll {
+      height: 550px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+    }
+    @media (max-width: 640px) {
+      .phone-scroll {
+        height: calc(100vh - 180px);
+        min-height: 520px;
+      }
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-stone-100 dark:bg-stone-950 text-stone-800 dark:text-stone-100 min-h-screen transition-colors duration-200">
+
+  <!-- Top Interactive Prototype Control Bar -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-stone-900/90 backdrop-blur border-b border-stone-200 dark:border-stone-800 px-4 py-2.5">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-tealDeep flex items-center justify-center text-goldMuted font-bold text-sm shadow-sm">
+          ရွှေ
+        </div>
+        <div>
+          <h1 class="text-sm font-bold leading-tight text-stone-900 dark:text-white">ရွှေရက် (Shwe Yat)</h1>
+          <p class="text-[11px] text-stone-500 dark:text-stone-400">Interactive UI/UX Prototype • Plan v2</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <label class="flex items-center gap-1.5 bg-stone-100 dark:bg-stone-800 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700">
+          <span class="text-stone-500 dark:text-stone-400">မြို့/နိုင်ငံ:</span>
+          <select id="citySelector" class="bg-transparent font-medium text-stone-800 dark:text-stone-100 focus:outline-none cursor-pointer">
+            <option value="bkk">ဘန်ကောက် (TH)</option>
+            <option value="ygn">ရန်ကုန် (MM)</option>
+            <option value="sgp">စင်ကာပူ (SG)</option>
+            <option value="tyo">တိုကျို (JP)</option>
+            <option value="lon">လန်ဒန် (UK)</option>
+          </select>
+        </label>
+
+        <label class="flex items-center gap-1.5 bg-stone-100 dark:bg-stone-800 px-2.5 py-1.5 rounded-lg border border-stone-200 dark:border-stone-700">
+          <span class="text-stone-500 dark:text-stone-400">နေ့နံ:</span>
+          <select id="signSelector" class="bg-transparent font-medium text-stone-800 dark:text-stone-100 focus:outline-none cursor-pointer">
+            <option value="sun">တနင်္ဂနွေ</option>
+            <option value="mon" selected>တနင်္လာ</option>
+            <option value="tue">အင်္ဂါ</option>
+            <option value="wed">ဗုဒ္ဓဟူး</option>
+            <option value="rahu">ရာဟု</option>
+            <option value="thu">ကြာသပတေး</option>
+            <option value="fri">သောကြာ</option>
+            <option value="sat">စနေ</option>
+          </select>
+        </label>
+
+        <button id="themeToggle" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-tealDeep text-white font-medium hover:opacity-90 transition cursor-pointer">
+          <i id="themeIcon" data-lucide="moon" class="w-3.5 h-3.5"></i>
+          <span id="themeLabel">Dark Mode</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-5xl mx-auto px-3 py-5 flex flex-col lg:flex-row items-start justify-center gap-6">
+
+    <!-- Phone Preview Frame -->
+    <div class="w-full max-w-[390px] mx-auto lg:mx-0 bg-cream dark:bg-inkDark rounded-[2.25rem] shadow-2xl border-[6px] border-stone-800 dark:border-stone-700 overflow-hidden flex flex-col relative">
+
+      <!-- Android Status Bar -->
+      <div class="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[11px] font-medium text-stone-600 dark:text-stone-300 bg-cream dark:bg-inkDark">
+        <span id="statusLocalTime">07:05</span>
+        <div class="w-16 h-4 bg-stone-900 dark:bg-stone-800 rounded-full"></div>
+        <div class="flex items-center gap-1.5">
+          <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
+          <i data-lucide="battery-full" class="w-4 h-4"></i>
+        </div>
+      </div>
+
+      <!-- Scrollable Screen Content -->
+      <div id="screenContainer" class="phone-scroll px-4 pb-6 bg-cream dark:bg-inkDark">
+        <!-- Rendered dynamically by JS -->
+      </div>
+
+      <!-- Bottom Navigation Bar (4 Tabs) -->
+      <nav class="bg-white dark:bg-cardDark border-t border-stone-200 dark:border-stone-800 px-2 py-2 grid grid-cols-4 gap-1">
+        <button data-tab="home" type="button" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl transition cursor-pointer">
+          <i data-lucide="sun" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[11px] font-medium">ယနေ့</span>
+        </button>
+        <button data-tab="calendar" type="button" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl transition cursor-pointer">
+          <i data-lucide="calendar-days" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[11px] font-medium">ပြက္ခဒိန်</span>
+        </button>
+        <button data-tab="horoscope" type="button" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl transition cursor-pointer">
+          <i data-lucide="sparkles" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[11px] font-medium">ဟောစာတမ်း</span>
+        </button>
+        <button data-tab="dreams" type="button" class="nav-btn flex flex-col items-center justify-center py-1 rounded-xl transition cursor-pointer">
+          <i data-lucide="cloud-moon" class="w-5 h-5 mb-0.5"></i>
+          <span class="text-[11px] font-medium">အိမ်မက်</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Side Design Notes & Widget Preview (Desktop/Tablet) -->
+    <aside class="w-full max-w-[390px] lg:max-w-sm mx-auto lg:mx-0 space-y-4">
+      <!-- Android Home Screen Widget Preview -->
+      <div class="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200 dark:border-stone-800 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-bold uppercase tracking-wide text-tealDeep dark:text-goldMuted">Android 4×2 Widget နမူနာ</span>
+          <span class="text-[11px] px-2 py-0.5 rounded-full bg-goldSoft dark:bg-stone-800 text-stone-700 dark:text-goldMuted">Retention Booster</span>
+        </div>
+        <div class="rounded-2xl p-4 bg-gradient-to-br from-tealDeep to-tealDark text-white shadow-md">
+          <div class="flex items-start justify-between">
+            <div>
+              <p class="text-[11px] text-goldSoft/90">၁၃၈၈ ခုနှစ် • တနင်္ဂနွေနေ့</p>
+              <p class="text-base font-bold mt-0.5">နတ်တော်လဆန်း ၅ ရက်</p>
+            </div>
+            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-goldMuted text-stone-950">ရက်ရာဇာ</span>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-xs text-stone-100">
+            <span id="widgetWeatherText">ဘန်ကောက် • 31°C တိမ်အနည်းငယ်</span>
+            <span class="text-[11px] text-goldSoft font-medium">ရွှေရက်</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Prototype Guide -->
+      <div class="bg-white dark:bg-stone-900 rounded-2xl p-4 border border-stone-200 dark:border-stone-800 shadow-sm space-y-3">
+        <h2 class="text-sm font-bold text-stone-900 dark:text-white">စမ်းကြည့်နိုင်သော အပိုင်းများ</h2>
+        <ul class="text-xs text-stone-600 dark:text-stone-300 space-y-2">
+          <li class="flex items-start gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-tealDeep dark:bg-goldMuted mt-1.5 shrink-0"></span>
+            <span><strong>အပေါ်ဘားမှ မြို့/နိုင်ငံ ပြောင်းကြည့်ပါ</strong> — ပြည်ပမြို့ (ဘန်ကောက်၊ စင်ကာပူ၊ တိုကျို၊ လန်ဒန်) ရွေးလိုက်ရင် မြန်မာစံတော်ချိန် (MMT) နဲ့ သက်ဆိုင်ရာနိုင်ငံ ရုံးပိတ်ရက် အလိုအလျောက် ပြောင်းပါမယ်။</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-tealDeep dark:bg-goldMuted mt-1.5 shrink-0"></span>
+            <span><strong>ပြက္ခဒိန် Tab မှာ ရက်စွဲတစ်ခုချင်း နှိပ်ကြည့်ပါ</strong> — ဥပုသ်နေ့၊ ရက်ရာဇာ/ပြဿဒါး နဲ့ ရုံးပိတ်ရက် အသေးစိတ် ပြပေးပါမယ်။</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-tealDeep dark:bg-goldMuted mt-1.5 shrink-0"></span>
+            <span><strong>ဟောစာတမ်း Tab မှာ Share Card & Rewarded Ad စမ်းကြည့်ပါ</strong> — 4:5 Share Card ပုံစံနဲ့ ယတြာဖွင့်ပုံ UX ကို တိုက်ရိုက် ကြည့်နိုင်ပါတယ်။</span>
+          </li>
+        </ul>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Share Card Modal -->
+  <div id="shareModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-stone-900 rounded-3xl max-w-sm w-full p-4 shadow-2xl border border-stone-200 dark:border-stone-800 fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-bold text-stone-900 dark:text-white">Share Card နမူနာ (4:5)</h3>
+        <button id="closeShareModal" type="button" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- 4:5 Visual Share Card -->
+      <div id="shareCardPreview" class="aspect-[4/5] rounded-2xl p-5 flex flex-col justify-between bg-gradient-to-br from-tealDeep via-[#0C4B4B] to-[#082E2E] text-white relative overflow-hidden shadow-lg">
+        <div class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-goldMuted/20 blur-2xl"></div>
+        <div class="absolute -left-10 -bottom-10 w-40 h-40 rounded-full bg-goldMuted/15 blur-2xl"></div>
+
+        <div class="relative z-10 flex items-center justify-between">
+          <span class="text-xs px-2.5 py-1 rounded-full bg-white/15 backdrop-blur font-medium" id="shareSignBadge">တနင်္လာသား/သမီး</span>
+          <span class="text-[11px] text-goldSoft">၁၃၈၈ • နတ်တော်လဆန်း ၅</span>
+        </div>
+
+        <div class="relative z-10 my-auto py-3">
+          <p class="text-[11px] uppercase tracking-wider text-goldMuted font-semibold mb-1.5">ယနေ့ ဟောစာတမ်း</p>
+          <p id="shareQuoteText" class="text-sm leading-relaxed font-medium text-stone-50"></p>
+          <div class="mt-4 flex items-center gap-2 bg-white/10 rounded-xl px-3 py-2">
+            <span id="shareColorDot" class="w-4 h-4 rounded-full border border-white/50 shrink-0"></span>
+            <span class="text-xs text-stone-100">ကံကောင်းအရောင်: <strong id="shareColorName"></strong></span>
+          </div>
+        </div>
+
+        <div class="relative z-10 pt-3 border-t border-white/15 flex items-center justify-between text-[11px] text-goldSoft/90">
+          <span class="font-bold text-white">ရွှေရက် App</span>
+          <span>Play Store တွင် ဒေါင်းလုဒ်လုပ်ပါ</span>
+        </div>
+      </div>
+
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <button id="copyShareTextBtn" type="button" class="py-2.5 px-3 rounded-xl bg-stone-100 dark:bg-stone-800 text-stone-800 dark:text-stone-100 text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+          စာသားကူးမည်
+        </button>
+        <button id="saveShareImgBtn" type="button" class="py-2.5 px-3 rounded-xl bg-tealDeep text-white text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+          ပုံသိမ်း / Share
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7-Day Weather Modal -->
+  <div id="weatherModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-stone-900 rounded-3xl max-w-sm w-full p-5 shadow-2xl border border-stone-200 dark:border-stone-800 fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 id="weatherModalCity" class="text-base font-bold text-stone-900 dark:text-white">ဘန်ကောက်</h3>
+          <p class="text-xs text-stone-500 dark:text-stone-400">၇ ရက် မိုးလေဝသ ခန့်မှန်းချက် (Open-Meteo)</p>
+        </div>
+        <button id="closeWeatherModal" type="button" class="p-1.5 rounded-full hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="weather7DayList" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 text-xs font-medium px-4 py-2.5 rounded-full shadow-lg"></div>
+
+  <script>
+    const CITIES = {
+      bkk: {
+        name: 'ဘန်ကောက်', countryCode: 'TH', countryName: 'ထိုင်း', isMyanmar: false,
+        localTime: '07:05', mmtTime: '06:35', temp: 31, cond: 'တိမ်အနည်းငယ်', rain: 15, icon: 'cloud-sun',
+        holidays: { 5: 'ထိုင်းအမျိုးသားနေ့', 10: 'ထိုင်းဖွဲ့စည်းပုံအခြေခံဥပဒေနေ့', 31: 'နှစ်သစ်ကူးအကြိုနေ့ (TH)' },
+        forecast: [
+          { day: 'ယနေ့', icon: 'cloud-sun', hi: 32, lo: 24, rain: 15 },
+          { day: 'တနင်္လာ', icon: 'sun', hi: 33, lo: 24, rain: 10 },
+          { day: 'အင်္ဂါ', icon: 'sun', hi: 33, lo: 25, rain: 5 },
+          { day: 'ဗုဒ္ဓဟူး', icon: 'cloud-sun', hi: 32, lo: 24, rain: 20 },
+          { day: 'ကြာသပတေး', icon: 'cloud-rain', hi: 30, lo: 23, rain: 55 },
+          { day: 'သောကြာ', icon: 'cloud-sun', hi: 31, lo: 23, rain: 20 },
+          { day: 'စနေ', icon: 'sun', hi: 32, lo: 24, rain: 10 },
+        ]
+      },
+      ygn: {
+        name: 'ရန်ကုန်', countryCode: 'MM', countryName: 'မြန်မာ', isMyanmar: true,
+        localTime: '06:35', mmtTime: '06:35', temp: 29, cond: 'သာယာကြည်လင်', rain: 5, icon: 'sun',
+        holidays: {},
+        forecast: [
+          { day: 'ယနေ့', icon: 'sun', hi: 31, lo: 20, rain: 5 },
+          { day: 'တနင်္လာ', icon: 'sun', hi: 31, lo: 19, rain: 5 },
+          { day: 'အင်္ဂါ', icon: 'cloud-sun', hi: 30, lo: 20, rain: 10 },
+          { day: 'ဗုဒ္ဓဟူး', icon: 'sun', hi: 31, lo: 20, rain: 5 },
+          { day: 'ကြာသပတေး', icon: 'sun', hi: 32, lo: 21, rain: 5 },
+          { day: 'သောကြာ', icon: 'cloud-sun', hi: 30, lo: 20, rain: 10 },
+          { day: 'စနေ', icon: 'sun', hi: 31, lo: 19, rain: 5 },
+        ]
+      },
+      sgp: {
+        name: 'စင်ကာပူ', countryCode: 'SG', countryName: 'စင်ကာပူ', isMyanmar: false,
+        localTime: '08:05', mmtTime: '06:35', temp: 28, cond: 'မိုးအနည်းငယ်', rain: 65, icon: 'cloud-rain',
+        holidays: { 25: 'ခရစ္စမတ်နေ့ (SG)' },
+        forecast: [
+          { day: 'ယနေ့', icon: 'cloud-rain', hi: 29, lo: 24, rain: 65 },
+          { day: 'တနင်္လာ', icon: 'cloud-rain', hi: 29, lo: 24, rain: 70 },
+          { day: 'အင်္ဂါ', icon: 'cloud-sun', hi: 30, lo: 25, rain: 40 },
+          { day: 'ဗုဒ္ဓဟူး', icon: 'cloud-rain', hi: 28, lo: 24, rain: 75 },
+          { day: 'ကြာသပတေး', icon: 'cloud-sun', hi: 30, lo: 25, rain: 35 },
+          { day: 'သောကြာ', icon: 'cloud-rain', hi: 29, lo: 24, rain: 60 },
+          { day: 'စနေ', icon: 'cloud-sun', hi: 30, lo: 25, rain: 30 },
+        ]
+      },
+      tyo: {
+        name: 'တိုကျို', countryCode: 'JP', countryName: 'ဂျပန်', isMyanmar: false,
+        localTime: '09:05', mmtTime: '06:35', temp: 9, cond: 'အေးပြီးကြည်လင်', rain: 10, icon: 'sun',
+        holidays: { 29: 'နှစ်ကုန်ရုံးပိတ်ရက် (JP)', 31: 'နှစ်သစ်ကူးအကြိုနေ့ (JP)' },
+        forecast: [
+          { day: 'ယနေ့', icon: 'sun', hi: 11, lo: 4, rain: 10 },
+          { day: 'တနင်္လာ', icon: 'cloud-sun', hi: 10, lo: 3, rain: 15 },
+          { day: 'အင်္ဂါ', icon: 'cloud-rain', hi: 8, lo: 2, rain: 50 },
+          { day: 'ဗုဒ္ဓဟူး', icon: 'sun', hi: 11, lo: 3, rain: 5 },
+          { day: 'ကြာသပတေး', icon: 'sun', hi: 12, lo: 4, rain: 5 },
+          { day: 'သောကြာ', icon: 'cloud-sun', hi: 10, lo: 3, rain: 20 },
+          { day: 'စနေ', icon: 'sun', hi: 11, lo: 3, rain: 10 },
+        ]
+      },
+      lon: {
+        name: 'လန်ဒန်', countryCode: 'UK', countryName: 'ယူကေ', isMyanmar: false,
+        localTime: '00:05', mmtTime: '06:35', temp: 6, cond: 'တိမ်ထူထပ်', rain: 45, icon: 'cloud',
+        holidays: { 25: 'Christmas Day (UK)', 26: 'Boxing Day (UK)' },
+        forecast: [
+          { day: 'ယနေ့', icon: 'cloud', hi: 8, lo: 4, rain: 45 },
+          { day: 'တနင်္လာ', icon: 'cloud-rain', hi: 7, lo: 3, rain: 70 },
+          { day: 'အင်္ဂါ', icon: 'cloud', hi: 8, lo: 4, rain: 30 },
+          { day: 'ဗုဒ္ဓဟူး', icon: 'cloud-sun', hi: 9, lo: 4, rain: 20 },
+          { day: 'ကြာသပတေး', icon: 'cloud-rain', hi: 7, lo: 3, rain: 65 },
+          { day: 'သောကြာ', icon: 'cloud', hi: 8, lo: 4, rain: 35 },
+          { day: 'စနေ', icon: 'cloud-sun', hi: 9, lo: 5, rain: 25 },
+        ]
+      }
+    };
+
+    const SIGNS = {
+      sun: {
+        label: 'တနင်္ဂနွေ', full: 'တနင်္ဂနွေသား/သမီး', rating: 4,
+        colorName: 'အစိမ်းနုရောင်', colorHex: '#34A853', dir: 'အရှေ့မြောက်',
+        summary: 'အလုပ်အကိုင်သစ်များ စတင်ရန် ကောင်းမွန်ပြီး မိတ်ဆွေကောင်းများ၏ အကူအညီ ရရှိနိုင်သော နေ့ဖြစ်သည်။',
+        work: 'စိတ်ကူးသစ်များကို လက်တွေ့အကောင်အထည်ဖော်ရန် သင့်တော်သည်။ အထက်လူကြီး၏ ယုံကြည်မှု ရရှိမည်။',
+        money: 'ဝင်ငွေပုံမှန်ရှိသော်လည်း မလိုအပ်သော အသုံးစရိတ်များကို သတိထား စိစစ်သင့်သည်။',
+        health: 'အိပ်ချိန်မှန်အောင် ဂရုစိုက်ပါ။ ရေများများသောက်ပေးခြင်းဖြင့် လန်းဆန်းနေမည်။',
+        love: 'မိသားစုနှင့် ချစ်သူကြား နားလည်မှု ပိုမိုခိုင်မာလာမည်။ စကားချိုချိုသာသာ ပြောဆိုပါ။',
+        yadaya: 'အိမ်ဘုရားတွင် အုန်းညွန့် ၆ ညွန့်နှင့် သောက်တော်ရေ ကပ်လှူပြီး မေတ္တာပို့ ဆုတောင်းပါ။'
+      },
+      mon: {
+        label: 'တနင်္လာ', full: 'တနင်္လာသား/သမီး', rating: 5,
+        colorName: 'ရွှေဝါရောင်', colorHex: '#D4A017', dir: 'အရှေ့အရပ်',
+        summary: 'စိတ်ချမ်းသာစရာ သတင်းကောင်း ကြားရတတ်ပြီး ငွေကြေးနှင့် လုပ်ငန်းကိစ္စများ ချောမွေ့အောင်မြင်မည့်နေ့။',
+        work: 'ကြန့်ကြာနေသော အလုပ်ကိစ္စများ ယနေ့တွင် ပြေလည်သွားမည်။ အဖွဲ့လိုက်လုပ်ဆောင်မှု အားကောင်းသည်။',
+        money: 'မျှော်လင့်မထားသော နေရာမှ ဝင်ငွေ သို့မဟုတ် လက်ဆောင်ပစ္စည်း ဝင်လာတတ်သည်။',
+        health: 'ကျန်းမာရေး အထူးကောင်းမွန်နေမည်။ ညနေပိုင်း လမ်းလျှောက်ပေးလျှင် ပိုမိုလန်းဆန်းမည်။',
+        love: 'ခရီးဝေးမှ မိတ်ဆွေ သို့မဟုတ် ချစ်သူထံမှ ဝမ်းသာစရာ အဆက်အသွယ် ရရှိမည်။',
+        yadaya: 'မနက်ပိုင်းတွင် ကလေးငယ် သို့မဟုတ် သက်ကြီးရွယ်အိုတစ်ဦးအား မုန့်အချို တစ်ခုခု ဒါနပြုပါ။'
+      },
+      tue: {
+        label: 'အင်္ဂါ', full: 'အင်္ဂါသား/သမီး', rating: 4,
+        colorName: 'အပြာနုရောင်', colorHex: '#3B82F6', dir: 'တောင်အရပ်',
+        summary: 'စိတ်ရှည်သည်းခံခြင်းဖြင့် အခက်အခဲများကို ကျော်လွှားနိုင်ပြီး ညနေပိုင်းတွင် ရလဒ်ကောင်း ရရှိမည်။',
+        work: 'အလျင်စလို ဆုံးဖြတ်ချက်မချဘဲ အချက်အလက် သေချာစစ်ဆေးပြီးမှ လုပ်ဆောင်ပါ။',
+        money: 'စုဆောင်းငွေအတွက် အစီအစဉ်ကောင်းများ စတင်ရန် သင့်လျော်သော နေ့ဖြစ်သည်။',
+        health: 'ပခုံးနှင့် ဇက်ကြောတင်းတတ်သဖြင့် အလုပ်လုပ်ရင်း ခဏနားပေးပါ။',
+        love: 'စိတ်အလိုမကျမှု အသေးစားလေးများကို ခွင့်လွှတ်နားလည်ပေးလိုက်လျှင် အေးချမ်းသွားမည်။',
+        yadaya: 'ဘုရားတွင် ပန်းအဖြူ ၃ ပွင့် ကပ်လှူပြီး ခန္တီစိတ်ထား၍ တစ်နေ့တာကို စတင်ပါ။'
+      },
+      wed: {
+        label: 'ဗုဒ္ဓဟူး', full: 'ဗုဒ္ဓဟူးသား/သမီး', rating: 4,
+        colorName: 'အဖြူရောင်', colorHex: '#E5E7EB', dir: 'အနောက်မြောက်',
+        summary: 'ဆက်သွယ်ပြောဆိုမှု ကောင်းမွန်ပြီး စီးပွားရေးနှင့် ပညာရေးဆိုင်ရာ အခွင့်အလမ်းသစ်များ ပေါ်လာမည်။',
+        work: 'အစည်းအဝေး သို့မဟုတ် ညှိနှိုင်းဆွေးနွေးမှုများတွင် မိမိအကြံပြုချက် အောင်မြင်မည်။',
+        money: 'အရောင်းအဝယ်နှင့် ဝန်ဆောင်မှုလုပ်ငန်းများမှ ဝင်ငွေတိုးပွားနိုင်သည်။',
+        health: 'အစားအသောက် အချိန်မှန်စားပါ။ အအေးဓာတ်များသော အစားအစာ လျှော့စားပါ။',
+        love: 'မိတ်ဆွေသစ်များနှင့် ဆုံတွေ့ရတတ်ပြီး ပျော်ရွှင်စရာ စကားဝိုင်းများ ဖြစ်ပေါ်မည်။',
+        yadaya: 'သောက်တော်ရေ ၃ ခွက်နှင့် သစ်သီးတစ်မျိုး ဘုရားကပ်လှူ၍ ဆုတောင်းပါ။'
+      },
+      rahu: {
+        label: 'ရာဟု', full: 'ရာဟုသား/သမီး', rating: 3,
+        colorName: 'ခရမ်းနုရောင်', colorHex: '#8B5CF6', dir: 'အနောက်အရပ်',
+        summary: 'တည်ငြိမ်အေးဆေးစွာ ဖြတ်သန်းသင့်သောနေ့။ အရေးကြီးကိစ္စများကို မနက်ပိုင်းတွင် ဦးစားပေးလုပ်ပါ။',
+        work: 'တစ်ကိုယ်တော် အာရုံစိုက်လုပ်ရသော အလုပ်များတွင် ထိရောက်မှု မြင့်မားမည်။',
+        money: 'ချေးငှားခြင်းနှင့် အာမခံပေးခြင်းများကို ယနေ့အတွက် ရှောင်ကြဉ်ထားပါ။',
+        health: 'စိတ်ဖိစီးမှု လျှော့ချရန် အသက်ပြင်းပြင်းရှူပြီး ခေတ္တအနားယူပါ။',
+        love: 'တစ်ဖက်သား၏ စကားကို အပြည့်အစုံ နားထောင်ပေးခြင်းက ပြဿနာကို ပြေလည်စေမည်။',
+        yadaya: 'ငှက်စာ သို့မဟုတ် ငါးစာ အနည်းငယ် ကျွေးပြီး ကုသိုလ်ပြုပါ။'
+      },
+      thu: {
+        label: 'ကြာသပတေး', full: 'ကြာသပတေးသား/သမီး', rating: 5,
+        colorName: 'လိမ္မော်နုရောင်', colorHex: '#F59E0B', dir: 'မြောက်အရပ်',
+        summary: 'ကံဇာတာတက်နေပြီး ပညာရေး၊ ခရီးသွားလာရေးနှင့် လုပ်ငန်းတိုးချဲ့ရေးများ အဆင်ပြေမည်။',
+        work: 'ကျွမ်းကျင်မှုအသစ်များ သင်ယူရန်နှင့် အတွေ့အကြုံရှိသူထံမှ အကြံဉာဏ်ယူရန် အကောင်းဆုံးနေ့။',
+        money: 'ငွေကြေးစီးဆင်းမှု ကောင်းမွန်ပြီး ရေရှည်အကျိုးရှိမည့် အရာတွင် သုံးစွဲဖြစ်မည်။',
+        health: 'ကိုယ်စိတ်နှစ်ပါး ကြည်လင်လန်းဆန်းနေမည်။',
+        love: 'မိသားစုနှင့်အတူ အချိန်ပေးနိုင်ပြီး နွေးထွေးပျော်ရွှင်ရမည်။',
+        yadaya: 'ဘုရားတွင် ဆီမီးတစ်တိုင် ပူဇော်ပြီး မိဘဆရာသမားများအား အာရုံပြု ရှိခိုးပါ။'
+      },
+      fri: {
+        label: 'သောကြာ', full: 'သောကြာသား/သမီး', rating: 4,
+        colorName: 'ပန်းရောင်နု', colorHex: '#EC4899', dir: 'အရှေ့တောင်',
+        summary: 'အနုပညာ၊ ဒီဇိုင်းနှင့် ဆက်ဆံရေးကဏ္ဍများတွင် ထွန်းပေါက်ပြီး လူချစ်လူခင် ပေါများမည့်နေ့။',
+        work: 'ဖန်တီးမှုအားကောင်းနေသဖြင့် ပရောဂျက်အသစ်များ စတင်ရန် ကောင်းမွန်သည်။',
+        money: 'အလှအပ သို့မဟုတ် အိမ်သုံးပစ္စည်း ဝယ်ယူဖြစ်တတ်သော်လည်း ဘတ်ဂျက်အတွင်း ရှိမည်။',
+        health: 'အသားအရေနှင့် မျက်လုံးအနားပေးရန် ဖုန်းသုံးချိန် အနည်းငယ် လျှော့ပါ။',
+        love: 'ချစ်သူခင်သူများနှင့် အမှတ်တရကောင်းများ ဖန်တီးနိုင်မည်။',
+        yadaya: 'မွှေးကြိုင်သော ပန်းတစ်စည်း ဘုရားကပ်လှူပြီး အေးချမ်းစွာ နေထိုင်ပါ။'
+      },
+      sat: {
+        label: 'စနေ', full: 'စနေသား/သမီး', rating: 4,
+        colorName: 'နက်ပြာရောင်', colorHex: '#1E3A8A', dir: 'အနောက်တောင်',
+        summary: 'ဇွဲလုံ့လကြောင့် အသိအမှတ်ပြုခံရမည့်နေ့။ ဟောင်းနွမ်းနေသော ကိစ္စများကို ရှင်းလင်းနိုင်မည်။',
+        work: 'ခက်ခဲသော တာဝန်များကို စနစ်တကျ ဖြေရှင်းနိုင်သဖြင့် ဂုဏ်သတင်းတက်မည်။',
+        money: 'အကြွေးဟောင်း သို့မဟုတ် ရရန်ရှိသော ငွေကြေးများ ပြန်လည်ရရှိနိုင်သည်။',
+        health: 'ခြေထောက်နှင့် ဒူးဆစ် ညောင်းညာတတ်သဖြင့် အကြောလျှော့ လေ့ကျင့်ခန်း လုပ်ပါ။',
+        love: 'ရိုးသားပွင့်လင်းသော စကားတစ်ခွန်းက ဆက်ဆံရေးကို ပိုမိုခိုင်မာစေမည်။',
+        yadaya: 'ဘုရားတွင် လက်ဖက်ရည်ကြမ်း သို့မဟုတ် ရေအေး ကပ်လှူ၍ မေတ္တာပွားပါ။'
+      }
+    };
+
+    const DREAMS = [
+      { title: 'မြွေမက်ခြင်း', tags: ['မြွေ', 'တိရစ္ဆာန်'], meaning: 'အပြောင်းအလဲသစ် သို့မဟုတ် ငွေကြေးအခွင့်အလမ်း ပေါ်လာတတ်သည်။ မြွေက မကိုက်ဘဲ ဖြတ်သွားလျှင် စိုးရိမ်စရာ မရှိဘဲ ကံကောင်းတတ်သည်။' },
+      { title: 'ရေကြည်/မြစ်ရေ မက်ခြင်း', tags: ['ရေ', 'သဘာဝ'], meaning: 'စိတ်အေးချမ်းသာယာခြင်းနှင့် လုပ်ငန်းကိစ္စများ ချောမွေ့ခြင်း၏ နိမိတ်ဖြစ်သည်။ ရေနောက်လျှင် စိတ်ပင်ပန်းမှု အနည်းငယ် ရှိနိုင်သည်။' },
+      { title: 'သွားကျိုး / သွားကျွတ် မက်ခြင်း', tags: ['သွားကျိုး', 'ခန္ဓာကိုယ်'], meaning: 'စိတ်ဖိစီးမှုများနေခြင်း သို့မဟုတ် မိသားစု/အလုပ်ကိစ္စ စိုးရိမ်ပူပန်နေခြင်းကို ပြသတတ်သည်။ ကျန်းမာရေး ဂရုစိုက်ပါ။' },
+      { title: 'ငွေကောက်ရခြင်း / ငွေရခြင်း', tags: ['ငွေ', 'စီးပွား'], meaning: 'အလုပ်အကိုင် တိုးတက်ခြင်း သို့မဟုတ် မိမိကြိုးစားမှု၏ အသီးအပွင့်ကို ခံစားရမည့် နိမိတ်ကောင်းဖြစ်သည်။' },
+      { title: 'မီးလောင် / မီးတောက် မက်ခြင်း', tags: ['မီး', 'သဘာဝ'], meaning: 'စိတ်အားထက်သန်မှု မြင့်မားနေခြင်းကို ပြသည်။ မီးခိုးမပါဘဲ တောက်ပနေလျှင် ထင်ပေါ်ကျော်ကြားတတ်သည်။' },
+      { title: 'ကောင်းကင်ပေါ် ပျံသန်းမက်ခြင်း', tags: ['ပျံသန်း', 'ခရီး'], meaning: 'လွတ်လပ်မှု၊ ရာထူးတိုးခြင်း သို့မဟုတ် ရည်မှန်းချက်ကြီးများ အောင်မြင်ရန် နီးကပ်နေပြီဖြစ်ကြောင်း ဖော်ပြသည်။' }
+    ];
+
+    // December 2026 Calendar Data (Starts Tuesday = index 2 for Sun-Sat grid)
+    const DEC_2026_DAYS = Array.from({ length: 31 }, (_, i) => {
+      const day = i + 1;
+      // Simplified accurate-style Myanmar lunar progression around Dec 2026
+      // Dec 13 = နတ်တော်လဆန်း ၅ ရက် -> Dec 8 = လကွယ် (ဥပုသ်), Dec 9 = ဆန်း ၁, Dec 16 = ဆန်း ၈ (ဥပုသ်), Dec 23 = လပြည့် (ဥပုသ်), Dec 31 = ဆုတ် ၈ (ဥပုသ်)
+      let mmShort = '', mmFull = '', sabbath = false, moon = '';
+      if (day <= 7) {
+        const d = day + 7;
+        mmShort = `ဆုတ် ${d}`;
+        mmFull = `တန်ဆောင်မုန်းလပြည့်ကျော် ${d} ရက်`;
+        if (day === 1) { sabbath = true; }
+      } else if (day === 8) {
+        mmShort = 'လကွယ်';
+        mmFull = 'တန်ဆောင်မုန်းလကွယ်နေ့';
+        sabbath = true; moon = 'new';
+      } else if (day <= 22) {
+        const d = day - 8;
+        mmShort = `ဆန်း ${d}`;
+        mmFull = `နတ်တော်လဆန်း ${d} ရက်`;
+        if (d === 8) sabbath = true;
+      } else if (day === 23) {
+        mmShort = 'လပြည့်';
+        mmFull = 'နတ်တော်လပြည့်နေ့';
+        sabbath = true; moon = 'full';
+      } else {
+        const d = day - 23;
+        mmShort = `ဆုတ် ${d}`;
+        mmFull = `နတ်တော်လပြည့်ကျော် ${d} ရက်`;
+        if (d === 8) sabbath = true;
+      }
+
+      const goodDays = [3, 6, 13, 17, 20, 24, 27];
+      const badDays = [4, 11, 18, 25];
+      const auspicious = goodDays.includes(day) ? 'ရက်ရာဇာ' : (badDays.includes(day) ? 'ပြဿဒါး' : 'သာမန်ရက်');
+      const mmHoliday = day === 4 ? 'အမျိုးသားနေ့ (MM)' : (day === 25 ? 'ခရစ္စမတ်နေ့ (MM)' : null);
+
+      return { day, mmShort, mmFull, sabbath, moon, auspicious, mmHoliday };
+    });
+
+    const state = {
+      tab: 'home',
+      city: 'bkk',
+      sign: 'mon',
+      selectedDay: 13,
+      showLocalHolidays: true,
+      yadayaUnlocked: false,
+      dreamQuery: '',
+      dark: false
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2200);
+    }
+
+    function updateStatusAndWidget() {
+      const city = CITIES[state.city];
+      document.getElementById('statusLocalTime').textContent = city.localTime;
+      document.getElementById('widgetWeatherText').textContent = `${city.name} • ${city.temp}°C ${city.cond}`;
+    }
+
+    function renderHome() {
+      const city = CITIES[state.city];
+      const sign = SIGNS[state.sign];
+      const todayObj = DEC_2026_DAYS[12]; // Dec 13
+
+      return `
+        <div class="space-y-3.5 pt-1 fade-in">
+          <!-- Header Greeting -->
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-[11px] text-stone-500 dark:text-stone-400">မင်္ဂလာနံနက်ခင်းပါ</p>
+              <h2 class="text-base font-bold text-stone-900 dark:text-white">ရွှေရက်</h2>
+            </div>
+            <button id="homeSignPill" type="button" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-goldSoft dark:bg-stone-800 text-stone-800 dark:text-goldMuted text-xs font-semibold cursor-pointer">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-goldMuted"></i>
+              <span>${sign.label}</span>
+            </button>
+          </div>
+
+          <!-- Top Hero Card: Myanmar Date -->
+          <div class="rounded-2xl p-4 bg-gradient-to-br from-tealDeep to-tealDark text-white shadow-md relative overflow-hidden">
+            <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-goldMuted/20 blur-xl"></div>
+            <div class="flex items-start justify-between relative z-10">
+              <div>
+                <p class="text-[11px] text-goldSoft/90">၁၃၈၈ ခုနှစ် • တနင်္ဂနွေနေ့</p>
+                <h3 class="text-lg font-bold mt-0.5">${todayObj.mmFull}</h3>
+                <p class="text-xs text-stone-200 mt-0.5">2026 ဒီဇင်ဘာ ၁၃ ရက်</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-goldMuted text-stone-950 text-[11px] font-bold shadow-sm">
+                ${todayObj.auspicious}
+              </span>
+            </div>
+
+            ${!city.isMyanmar ? `
+              <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-[11px] relative z-10">
+                <span class="text-goldSoft/90 flex items-center gap-1">
+                  <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                  မြန်မာစံတော်ချိန် (MMT)
+                </span>
+                <span class="font-semibold text-white bg-white/15 px-2 py-0.5 rounded-md">${city.mmtTime} AM</span>
+              </div>
+            ` : `
+              <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-[11px] relative z-10 text-goldSoft/90">
+                <span>နောက်လာမည့် ဥပုသ်နေ့</span>
+                <span class="font-semibold text-white">ဒီဇင်ဘာ ၁၆ (လဆန်း ၈)</span>
+              </div>
+            `}
+          </div>
+
+          <!-- Compact Weather Strip -->
+          <button id="openWeatherBtn" type="button" class="w-full text-left bg-white dark:bg-cardDark rounded-2xl p-3.5 border border-stone-200/80 dark:border-stone-800 shadow-sm flex items-center justify-between hover:border-tealDeep/40 transition cursor-pointer">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-tealDeep/10 dark:bg-tealDeep/30 flex items-center justify-center text-tealDeep dark:text-goldMuted">
+                <i data-lucide="${city.icon}" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm font-bold text-stone-900 dark:text-white">${city.name}</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-stone-100 dark:bg-stone-800 text-stone-500 dark:text-stone-400">${city.countryCode}</span>
+                </div>
+                <p class="text-xs text-stone-500 dark:text-stone-400">${city.cond} • မိုးရွာနိုင်ခြေ ${city.rain}%</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <span class="text-xl font-bold text-stone-900 dark:text-white">${city.temp}°C</span>
+              <p class="text-[10px] text-tealDeep dark:text-goldMuted font-medium">၇ ရက်စာ ›</p>
+            </div>
+          </button>
+
+          <!-- Today's Horoscope Summary Card -->
+          <div class="bg-white dark:bg-cardDark rounded-2xl p-4 border border-stone-200/80 dark:border-stone-800 shadow-sm">
+            <div class="flex items-center justify-between mb-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-tealDeep dark:text-goldMuted">ယနေ့ ဟောစာတမ်း</span>
+                <span class="text-[11px] text-stone-500 dark:text-stone-400">• ${sign.full}</span>
+              </div>
+              <div class="flex items-center gap-0.5 text-goldMuted">
+                ${Array.from({length: 5}, (_, i) => `<i data-lucide="star" class="w-3 h-3 ${i < sign.rating ? 'fill-current' : 'opacity-25'}"></i>`).join('')}
+              </div>
+            </div>
+
+            <p class="text-xs text-stone-700 dark:text-stone-200 leading-relaxed">${sign.summary}</p>
+
+            <div class="mt-3 flex items-center gap-2 text-xs bg-cream dark:bg-stone-800/70 px-3 py-2 rounded-xl">
+              <span class="w-3.5 h-3.5 rounded-full border border-stone-300 dark:border-stone-600 shrink-0" style="background:${sign.colorHex}"></span>
+              <span class="text-stone-600 dark:text-stone-300">ကံကောင်းအရောင်: <strong class="text-stone-900 dark:text-white">${sign.colorName}</strong></span>
+            </div>
+
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              <button id="goHoroscopeBtn" type="button" class="py-2 px-3 rounded-xl bg-tealDeep text-white text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+                အပြည့်အစုံ ဖတ်မည်
+              </button>
+              <button id="openShareFromHomeBtn" type="button" class="py-2 px-3 rounded-xl bg-goldSoft dark:bg-stone-800 text-stone-800 dark:text-goldMuted text-xs font-semibold flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer">
+                <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                <span>Share</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Dream Search Bar -->
+          <button id="quickDreamBtn" type="button" class="w-full bg-white dark:bg-cardDark rounded-2xl px-3.5 py-3 border border-stone-200/80 dark:border-stone-800 shadow-sm flex items-center gap-2.5 text-left hover:border-tealDeep/40 transition cursor-pointer">
+            <i data-lucide="search" class="w-4 h-4 text-stone-400"></i>
+            <span class="text-xs text-stone-400">မနေ့ညက ဘာအိမ်မက် မက်လဲ? ရှာကြည့်ပါ...</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function renderCalendar() {
+      const city = CITIES[state.city];
+      const sel = DEC_2026_DAYS[state.selectedDay - 1];
+      const localHol = state.showLocalHolidays ? city.holidays[sel.day] : null;
+      const weekdays = ['နွေ', 'လာ', 'ဂါ', 'ဟူး', 'တေး', 'ကြာ', 'နေ'];
+
+      // Dec 1, 2026 is Tuesday (2 empty slots before day 1)
+      const emptySlots = [0, 1].map(() => `<div class="h-12"></div>`).join('');
+
+      const dayCells = DEC_2026_DAYS.map(d => {
+        const isSelected = d.day === state.selectedDay;
+        const isToday = d.day === 13;
+        const hasLocalHol = state.showLocalHolidays && Boolean(city.holidays[d.day]);
+        const hasAnyHol = Boolean(d.mmHoliday) || hasLocalHol;
+
+        let cellCls = 'bg-white dark:bg-cardDark border-stone-200/70 dark:border-stone-800 text-stone-800 dark:text-stone-100';
+        if (isSelected) {
+          cellCls = 'bg-tealDeep text-white border-tealDeep shadow-sm';
+        } else if (isToday) {
+          cellCls = 'bg-goldSoft/60 dark:bg-tealDeep/30 border-goldMuted text-stone-900 dark:text-white';
+        }
+
+        return `
+          <button data-day="${d.day}" type="button" class="cal-day-btn h-12 rounded-xl border flex flex-col items-center justify-center relative transition cursor-pointer ${cellCls}">
+            <span class="text-xs font-bold leading-none ${hasAnyHol && !isSelected ? 'text-rose-600 dark:text-rose-400' : ''}">${d.day}</span>
+            <span class="text-[9px] mt-0.5 leading-none ${isSelected ? 'text-goldSoft' : 'text-stone-500 dark:text-stone-400'}">${d.mmShort}</span>
+            <div class="flex items-center gap-0.5 mt-0.5 h-1.5">
+              ${d.sabbath ? `<span class="w-1.5 h-1.5 rounded-full bg-goldMuted" title="ဥပုသ်"></span>` : ''}
+              ${d.auspicious === 'ရက်ရာဇာ' ? `<span class="w-1.5 h-1.5 rounded-full ${isSelected ? 'bg-emerald-300' : 'bg-emerald-500'}" title="ရက်ရာဇာ"></span>` : ''}
+              ${hasAnyHol ? `<span class="w-1.5 h-1.5 rounded-full bg-rose-500" title="ရုံးပိတ်ရက်"></span>` : ''}
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="space-y-3.5 pt-1 fade-in">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-bold text-stone-900 dark:text-white">ဒီဇင်ဘာ 2026</h2>
+              <p class="text-[11px] text-stone-500 dark:text-stone-400">၁၃၈၈ ခုနှစ် • တန်ဆောင်မုန်း - နတ်တော်</p>
+            </div>
+            ${!city.isMyanmar ? `
+              <label class="flex items-center gap-1.5 text-[11px] bg-white dark:bg-cardDark px-2.5 py-1.5 rounded-xl border border-stone-200 dark:border-stone-800 cursor-pointer">
+                <input id="localHolToggle" type="checkbox" ${state.showLocalHolidays ? 'checked' : ''} class="accent-tealDeep rounded" />
+                <span>${city.countryName} ရုံးပိတ်ရက်</span>
+              </label>
+            ` : `<span class="text-[11px] px-2.5 py-1 rounded-full bg-tealDeep/10 text-tealDeep dark:text-goldMuted font-medium">မြန်မာပြက္ခဒိန်</span>`}
+          </div>
+
+          <!-- Legend -->
+          <div class="flex items-center gap-3 text-[10px] text-stone-500 dark:text-stone-400 px-1">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-goldMuted"></span>ဥပုသ်</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>ရက်ရာဇာ</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>ရုံးပိတ်ရက်</span>
+          </div>
+
+          <!-- Weekday Headers -->
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-stone-500 dark:text-stone-400">
+            ${weekdays.map((w, idx) => `<div class="${idx === 0 || idx === 6 ? 'text-rose-500' : ''}">${w}</div>`).join('')}
+          </div>
+
+          <!-- Calendar Grid -->
+          <div class="grid grid-cols-7 gap-1">
+            ${emptySlots}
+            ${dayCells}
+          </div>
+
+          <!-- Selected Day Detail Card -->
+          <div class="bg-white dark:bg-cardDark rounded-2xl p-4 border border-stone-200/80 dark:border-stone-800 shadow-sm space-y-2">
+            <div class="flex items-start justify-between">
+              <div>
+                <p class="text-[11px] text-stone-500 dark:text-stone-400">2026 ဒီဇင်ဘာ ${sel.day} ရက်</p>
+                <h3 class="text-sm font-bold text-stone-900 dark:text-white mt-0.5">${sel.mmFull}</h3>
+              </div>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${
+                sel.auspicious === 'ရက်ရာဇာ' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300' :
+                sel.auspicious === 'ပြဿဒါး' ? 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300' :
+                'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300'
+              }">${sel.auspicious}</span>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${sel.sabbath ? `<span class="text-[11px] px-2.5 py-1 rounded-lg bg-goldSoft dark:bg-goldMuted/20 text-stone-900 dark:text-goldMuted font-semibold">ဥပုသ်နေ့</span>` : ''}
+              ${sel.mmHoliday ? `<span class="text-[11px] px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 font-medium">${sel.mmHoliday}</span>` : ''}
+              ${localHol ? `<span class="text-[11px] px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 font-medium">${localHol}</span>` : ''}
+              ${!sel.sabbath && !sel.mmHoliday && !localHol ? `<span class="text-xs text-stone-500 dark:text-stone-400">အထူးရုံးပိတ်ရက် မရှိပါ</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHoroscope() {
+      const sign = SIGNS[state.sign];
+      const signKeys = Object.keys(SIGNS);
+
+      return `
+        <div class="space-y-3.5 pt-1 fade-in">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-stone-900 dark:text-white">နေ့စဉ် ဟောစာတမ်း</h2>
+            <button id="openShareFromHoroBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-tealDeep text-white text-xs font-semibold hover:opacity-90 transition cursor-pointer">
+              <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+              <span>Share Card</span>
+            </button>
+          </div>
+
+          <!-- 8 Birth-Day Selector Pills -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            ${signKeys.map(k => `
+              <button data-sign="${k}" type="button" class="horo-sign-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ${
+                k === state.sign
+                  ? 'bg-tealDeep text-white border-tealDeep'
+                  : 'bg-white dark:bg-cardDark text-stone-700 dark:text-stone-300 border-stone-200 dark:border-stone-800'
+              }">${SIGNS[k].label}</button>
+            `).join('')}
+          </div>
+
+          <!-- Hero Sign Summary -->
+          <div class="rounded-2xl p-4 bg-gradient-to-br from-tealDeep to-tealDark text-white shadow-md">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-bold">${sign.full}</span>
+              <div class="flex items-center gap-0.5 text-goldMuted">
+                ${Array.from({length: 5}, (_, i) => `<i data-lucide="star" class="w-3.5 h-3.5 ${i < sign.rating ? 'fill-current' : 'opacity-25'}"></i>`).join('')}
+              </div>
+            </div>
+            <p class="text-xs text-stone-100 mt-2 leading-relaxed">${sign.summary}</p>
+            <div class="mt-3 pt-2.5 border-t border-white/15 grid grid-cols-2 gap-2 text-[11px]">
+              <div class="flex items-center gap-1.5">
+                <span class="w-3.5 h-3.5 rounded-full border border-white/50 shrink-0" style="background:${sign.colorHex}"></span>
+                <span class="text-goldSoft">${sign.colorName}</span>
+              </div>
+              <div class="flex items-center gap-1.5 justify-end text-goldSoft">
+                <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+                <span>လာဘ်အရပ်: ${sign.dir}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Life Categories -->
+          <div class="space-y-2.5">
+            ${[
+              { title: 'အလုပ်အကိုင်', icon: 'briefcase', text: sign.work },
+              { title: 'ငွေကြေး', icon: 'wallet', text: sign.money },
+              { title: 'ကျန်းမာရေး', icon: 'heart-pulse', text: sign.health },
+              { title: 'ဆက်ဆံရေး / အချစ်ရေး', icon: 'users', text: sign.love }
+            ].map(item => `
+              <div class="bg-white dark:bg-cardDark rounded-2xl p-3.5 border border-stone-200/80 dark:border-stone-800">
+                <div class="flex items-center gap-2 mb-1">
+                  <i data-lucide="${item.icon}" class="w-4 h-4 text-tealDeep dark:text-goldMuted"></i>
+                  <h3 class="text-xs font-bold text-stone-900 dark:text-white">${item.title}</h3>
+                </div>
+                <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">${item.text}</p>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Rewarded Ad Yadaya Card -->
+          <div class="rounded-2xl p-4 border-2 border-dashed border-goldMuted/60 bg-goldSoft/40 dark:bg-goldMuted/10">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-bold text-stone-900 dark:text-goldMuted flex items-center gap-1.5">
+                <i data-lucide="flame" class="w-4 h-4 text-goldMuted"></i>
+                ယနေ့ ယတြာ အကြံပြုချက်
+              </span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-white dark:bg-stone-800 text-stone-600 dark:text-stone-300">
+                ${state.yadayaUnlocked ? 'ဖွင့်ပြီး' : 'Rewarded Ad'}
+              </span>
+            </div>
+            ${state.yadayaUnlocked ? `
+              <p class="text-xs text-stone-800 dark:text-stone-100 leading-relaxed fade-in">${sign.yadaya}</p>
+            ` : `
+              <p class="text-xs text-stone-600 dark:text-stone-300 mb-3">ယနေ့အတွက် အထူးယတြာ အသေးစိတ်ကို ကြည့်ရန် ကြော်ငြာတိုတစ်ခု ကြည့်ရှုပါ။</p>
+              <button id="unlockYadayaBtn" type="button" class="w-full py-2 px-3 rounded-xl bg-goldMuted text-stone-950 text-xs font-bold flex items-center justify-center gap-1.5 hover:opacity-90 transition cursor-pointer">
+                <i data-lucide="play-circle" class="w-4 h-4"></i>
+                <span>ကြော်ငြာကြည့်ပြီး ယတြာဖတ်မည် (Demo)</span>
+              </button>
+            `}
+          </div>
+
+          <p class="text-[10px] text-center text-stone-400 pt-1">
+            မှတ်ချက် — ဟောစာတမ်းများသည် ဖျော်ဖြေရေးနှင့် အကြံပြုချက်အတွက်သာ ဖြစ်ပါသည်။
+          </p>
+        </div>
+      `;
+    }
+
+    function renderDreams() {
+      const q = state.dreamQuery.trim();
+      const filtered = q
+        ? DREAMS.filter(d => d.title.includes(q) || d.meaning.includes(q) || d.tags.some(t => t.includes(q)))
+        : DREAMS;
+
+      const popularTags = ['မြွေ', 'ရေ', 'ငွေ', 'သွားကျိုး', 'မီး', 'ပျံသန်း'];
+
+      return `
+        <div class="space-y-3.5 pt-1 fade-in">
+          <div>
+            <h2 class="text-base font-bold text-stone-900 dark:text-white">အိမ်မက် အဓိပ္ပာယ်</h2>
+            <p class="text-[11px] text-stone-500 dark:text-stone-400">Unicode / Zawgyi နှစ်မျိုးလုံး Offline ရှာနိုင်သည်</p>
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="dreamSearchInput" type="text" value="${state.dreamQuery}" placeholder="ဥပမာ - မြွေ၊ ရေ၊ သွားကျိုး..." class="w-full bg-white dark:bg-cardDark border border-stone-200 dark:border-stone-800 rounded-xl pl-10 pr-3 py-2.5 text-xs text-stone-800 dark:text-stone-100 focus:outline-none focus:border-tealDeep" />
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            ${popularTags.map(tag => `
+              <button data-tag="${tag}" type="button" class="dream-tag-btn text-[11px] px-2.5 py-1 rounded-full border transition cursor-pointer ${
+                state.dreamQuery === tag
+                  ? 'bg-tealDeep text-white border-tealDeep'
+                  : 'bg-white dark:bg-cardDark text-stone-600 dark:text-stone-300 border-stone-200 dark:border-stone-800'
+              }">${tag}</button>
+            `).join('')}
+          </div>
+
+          <div class="space-y-2.5">
+            ${filtered.length ? filtered.map(d => `
+              <div class="bg-white dark:bg-cardDark rounded-2xl p-3.5 border border-stone-200/80 dark:border-stone-800">
+                <h3 class="text-xs font-bold text-tealDeep dark:text-goldMuted mb-1">${d.title}</h3>
+                <p class="text-xs text-stone-600 dark:text-stone-300 leading-relaxed">${d.meaning}</p>
+              </div>
+            `).join('') : `
+              <div class="bg-white dark:bg-cardDark rounded-2xl p-5 border border-stone-200 dark:border-stone-800 text-center">
+                <p class="text-xs font-semibold text-stone-700 dark:text-stone-200">"${q}" နှင့်ပတ်သက်သော အိမ်မက် မတွေ့သေးပါ</p>
+                <p class="text-[11px] text-stone-400 mt-1">နောက်ဗားရှင်းတွင် ထပ်ဖြည့်ရန် မှတ်တမ်းတင်ထားပါမည်</p>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    function openShareModal() {
+      const sign = SIGNS[state.sign];
+      document.getElementById('shareSignBadge').textContent = sign.full;
+      document.getElementById('shareQuoteText').textContent = sign.summary;
+      document.getElementById('shareColorDot').style.background = sign.colorHex;
+      document.getElementById('shareColorName').textContent = sign.colorName;
+      document.getElementById('shareModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function openWeatherModal() {
+      const city = CITIES[state.city];
+      document.getElementById('weatherModalCity').textContent = `${city.name} (${city.countryName})`;
+      document.getElementById('weather7DayList').innerHTML = city.forecast.map(f => `
+        <div class="flex items-center justify-between py-2 px-3 rounded-xl bg-cream dark:bg-stone-800/70 text-xs">
+          <span class="font-semibold w-20 text-stone-800 dark:text-stone-100">${f.day}</span>
+          <div class="flex items-center gap-1.5 text-tealDeep dark:text-goldMuted">
+            <i data-lucide="${f.icon}" class="w-4 h-4"></i>
+            <span class="text-[11px] text-stone-500 dark:text-stone-400">${f.rain}%</span>
+          </div>
+          <span class="font-bold text-stone-800 dark:text-stone-100">${f.hi}° / <span class="text-stone-400 font-normal">${f.lo}°</span></span>
+        </div>
+      `).join('');
+      document.getElementById('weatherModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function render() {
+      updateStatusAndWidget();
+
+      // Update nav active states
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.classList.toggle('text-tealDeep', active && !state.dark);
+        btn.classList.toggle('dark:text-goldMuted', active);
+        btn.classList.toggle('bg-tealDeep/10', active);
+        btn.classList.toggle('text-stone-400', !active);
+      });
+
+      const container = document.getElementById('screenContainer');
+      if (state.tab === 'home') container.innerHTML = renderHome();
+      else if (state.tab === 'calendar') container.innerHTML = renderCalendar();
+      else if (state.tab === 'horoscope') container.innerHTML = renderHoroscope();
+      else if (state.tab === 'dreams') container.innerHTML = renderDreams();
+
+      lucide.createIcons();
+      bindScreenEvents();
+    }
+
+    function bindScreenEvents() {
+      const openWeatherBtn = document.getElementById('openWeatherBtn');
+      if (openWeatherBtn) openWeatherBtn.addEventListener('click', openWeatherModal);
+
+      const goHoroscopeBtn = document.getElementById('goHoroscopeBtn');
+      if (goHoroscopeBtn) goHoroscopeBtn.addEventListener('click', () => { state.tab = 'horoscope'; render(); });
+
+      const homeSignPill = document.getElementById('homeSignPill');
+      if (homeSignPill) homeSignPill.addEventListener('click', () => { state.tab = 'horoscope'; render(); });
+
+      const quickDreamBtn = document.getElementById('quickDreamBtn');
+      if (quickDreamBtn) quickDreamBtn.addEventListener('click', () => { state.tab = 'dreams'; render(); });
+
+      const shareHome = document.getElementById('openShareFromHomeBtn');
+      if (shareHome) shareHome.addEventListener('click', openShareModal);
+
+      const shareHoro = document.getElementById('openShareFromHoroBtn');
+      if (shareHoro) shareHoro.addEventListener('click', openShareModal);
+
+      document.querySelectorAll('.cal-day-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedDay = Number(btn.dataset.day);
+          render();
+        });
+      });
+
+      const localHolToggle = document.getElementById('localHolToggle');
+      if (localHolToggle) {
+        localHolToggle.addEventListener('change', (e) => {
+          state.showLocalHolidays = e.target.checked;
+          render();
+        });
+      }
+
+      document.querySelectorAll('.horo-sign-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.sign = btn.dataset.sign;
+          state.yadayaUnlocked = false;
+          document.getElementById('signSelector').value = state.sign;
+          render();
+        });
+      });
+
+      const unlockBtn = document.getElementById('unlockYadayaBtn');
+      if (unlockBtn) {
+        unlockBtn.addEventListener('click', () => {
+          unlockBtn.disabled = true;
+          unlockBtn.innerHTML = '<span>ကြော်ငြာဖွင့်နေပါသည် (Demo)...</span>';
+          setTimeout(() => {
+            state.yadayaUnlocked = true;
+            render();
+            showToast('ယတြာ အသေးစိတ် ဖွင့်ပြီးပါပြီ');
+          }, 900);
+        });
+      }
+
+      const dreamInput = document.getElementById('dreamSearchInput');
+      if (dreamInput) {
+        dreamInput.addEventListener('input', (e) => {
+          state.dreamQuery = e.target.value;
+          const pos = e.target.selectionStart;
+          render();
+          const newInput = document.getElementById('dreamSearchInput');
+          if (newInput) {
+            newInput.focus();
+            newInput.setSelectionRange(pos, pos);
+          }
+        });
+      }
+
+      document.querySelectorAll('.dream-tag-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dreamQuery = state.dreamQuery === btn.dataset.tag ? '' : btn.dataset.tag;
+          render();
+        });
+      });
+    }
+
+    // Global Listeners
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.tab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    document.getElementById('citySelector').addEventListener('change', (e) => {
+      state.city = e.target.value;
+      render();
+      showToast(`${CITIES[state.city].name} သို့ ပြောင်းလိုက်ပါပြီ`);
+    });
+
+    document.getElementById('signSelector').addEventListener('change', (e) => {
+      state.sign = e.target.value;
+      state.yadayaUnlocked = false;
+      render();
+    });
+
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      state.dark = !state.dark;
+      document.documentElement.classList.toggle('dark', state.dark);
+      document.getElementById('themeLabel').textContent = state.dark ? 'Light Mode' : 'Dark Mode';
+      document.getElementById('themeIcon').setAttribute('data-lucide', state.dark ? 'sun' : 'moon');
+      render();
+    });
+
+    document.getElementById('closeShareModal').addEventListener('click', () => {
+      document.getElementById('shareModal').classList.add('hidden');
+    });
+
+    document.getElementById('closeWeatherModal').addEventListener('click', () => {
+      document.getElementById('weatherModal').classList.add('hidden');
+    });
+
+    document.getElementById('copyShareTextBtn').addEventListener('click', () => {
+      const sign = SIGNS[state.sign];
+      const text = `ရွှေရက် ဟောစာတမ်း (${sign.full})\n${sign.summary}\nကံကောင်းအရောင်: ${sign.colorName}\nPlay Store မှာ "ရွှေရက်" လို့ ရှာပါ`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      showToast('ဟောစာတမ်း စာသား ကူးပြီးပါပြီ');
+    });
+
+    document.getElementById('saveShareImgBtn').addEventListener('click', () => {
+      showToast('4:5 Share Card ပုံသိမ်းပြီးပါပြီ (Demo)');
+    });
+
+    // Close modals on backdrop click
+    ['shareModal', 'weatherModal'].forEach(id => {
+      document.getElementById(id).addEventListener('click', (e) => {
+        if (e.target.id === id) document.getElementById(id).classList.add('hidden');
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>

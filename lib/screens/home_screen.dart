@@ -1,0 +1,566 @@
+import 'dart:async';
+import 'package:material_ui/material_ui.dart';
+import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
+import '../core/myanmar_calendar/myanmar_date.dart';
+import '../models/user_profile.dart';
+import '../services/starter_data_service.dart';
+import '../theme/app_theme.dart';
+
+/// Week 1 Home Screen (Single-Screen Morning Digest):
+/// - Greeting + Sign pill + Theme toggle + Profile edit
+/// - Hero Card: Myanmar Date, Sabbath/Auspicious badges, live MMT clock badge when outside UTC+6:30
+/// - Compact Weather Strip (Week 1 offline placeholder; live Open-Meteo in Week 2)
+/// - Daily Horoscope Summary Card
+/// - Quick Dream Search Bar
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({
+    super.key,
+    required this.profile,
+    required this.starterData,
+    required this.onToggleTheme,
+    required this.onOpenProfileEdit,
+    required this.onNavigateTab,
+  });
+
+  final UserProfile profile;
+  final StarterDataService starterData;
+  final VoidCallback onToggleTheme;
+  final VoidCallback onOpenProfileEdit;
+  final ValueChanged<int> onNavigateTab;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late DateTime _now;
+  Timer? _clockTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _now = DateTime.now();
+    _clockTimer = Timer.periodic(const Duration(seconds: 15), (_) {
+      if (mounted) {
+        setState(() => _now = DateTime.now());
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  String _greetingMm(int hour) {
+    if (hour < 12) return 'မင်္ဂလာနံနက်ခင်းပါ';
+    if (hour < 17) return 'မင်္ဂလာနေ့လယ်ခင်းပါ';
+    return 'မင်္ဂလာညနေခင်းပါ';
+  }
+
+  bool get _shouldShowMmtClock {
+    const mmtOffset = Duration(hours: 6, minutes: 30);
+    return _now.timeZoneOffset != mmtOffset || !widget.profile.city.isMyanmar;
+  }
+
+  String _formattedMmtTime() {
+    final mmt = _now.toUtc().add(const Duration(hours: 6, minutes: 30));
+    final hour24 = mmt.hour;
+    final hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
+    final minute = mmt.minute.toString().padLeft(2, '0');
+    final period = hour24 >= 12 ? 'PM' : 'AM';
+    return '${hour12.toString().padLeft(2, '0')}:$minute $period';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final todayMm = MyanmarCalendarEngine.fromGregorian(_now);
+    final nextSabbath = MyanmarCalendarEngine.nextSabbath(_now);
+    final horoscope =
+        widget.starterData.getDailyPreview(widget.profile.sign, _now);
+
+    final gregorianLabel =
+        '${_now.year} ${MyanmarCalendarEngine.gregorianMonthNameMm(_now.month)} ${MyanmarDate.toMyanmarDigits(_now.day)} ရက်';
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header Greeting Row
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _greetingMm(_now.hour),
+                      style: theme.textTheme.labelMedium,
+                    ),
+                    Text(
+                      'ရွှေရက်',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              InkWell(
+                onTap: () => widget.onNavigateTab(2),
+                borderRadius: BorderRadius.circular(99),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? ShweYatColors.cardDark
+                        : ShweYatColors.goldSoft,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(
+                      color: isDark
+                          ? ShweYatColors.borderDark
+                          : ShweYatColors.goldMuted.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.auto_awesome,
+                        size: 14,
+                        color: ShweYatColors.goldMuted,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        widget.profile.sign.nameMm,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? ShweYatColors.goldMuted
+                              : ShweYatColors.textPrimaryLight,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              IconButton(
+                onPressed: widget.onToggleTheme,
+                tooltip: isDark ? 'Light Mode' : 'Dark Mode',
+                icon: Icon(
+                  isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+                  size: 20,
+                ),
+              ),
+              IconButton(
+                onPressed: widget.onOpenProfileEdit,
+                tooltip: 'မြို့ / နေ့နံ ပြင်ဆင်မည်',
+                icon: const Icon(Icons.tune_rounded, size: 20),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 14),
+
+          // Top Hero Card: Myanmar Date + Sabbath/Auspicious + MMT Clock Badge
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [ShweYatColors.tealDeep, ShweYatColors.tealDark],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: ShweYatColors.tealDark.withValues(alpha: 0.22),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${todayMm.yearMm} ခုနှစ် • ${todayMm.weekdayNameMm}',
+                            style: TextStyle(
+                              fontSize: 12,
+                              color:
+                                  ShweYatColors.goldSoft.withValues(alpha: 0.9),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            todayMm.fullLunarLabelMm,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            gregorianLabel,
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Colors.white.withValues(alpha: 0.8),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: todayMm.isPyathada
+                                ? ShweYatColors.rose
+                                : ShweYatColors.goldMuted,
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: Text(
+                            todayMm.auspiciousLabelMm,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                              color: todayMm.isPyathada
+                                  ? Colors.white
+                                  : const Color(0xFF1C1917),
+                            ),
+                          ),
+                        ),
+                        if (todayMm.isSabbath) ...[
+                          const SizedBox(height: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(99),
+                            ),
+                            child: const Text(
+                              'ဥပုသ်နေ့',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w600,
+                                color: ShweYatColors.goldSoft,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.only(top: 12),
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(
+                        color: Colors.white.withValues(alpha: 0.16),
+                      ),
+                    ),
+                  ),
+                  child: _shouldShowMmtClock
+                      ? Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.schedule_rounded,
+                                  size: 15,
+                                  color: ShweYatColors.goldSoft
+                                      .withValues(alpha: 0.9),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'မြန်မာစံတော်ချိန် (MMT)',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: ShweYatColors.goldSoft
+                                        .withValues(alpha: 0.92),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                _formattedMmtTime(),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'နောက်လာမည့် ဥပုသ်နေ့',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: ShweYatColors.goldSoft
+                                    .withValues(alpha: 0.9),
+                              ),
+                            ),
+                            Text(
+                              '${MyanmarCalendarEngine.gregorianMonthNameMm(nextSabbath.gregorianDate.month)} ${MyanmarDate.toMyanmarDigits(nextSabbath.gregorianDate.day)} (${nextSabbath.shortLunarLabelMm})',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // Compact Weather Strip (Week 1 Offline Placeholder)
+          Card(
+            child: InkWell(
+              onTap: widget.onOpenProfileEdit,
+              borderRadius: BorderRadius.circular(18),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: ShweYatColors.tealDeep
+                            .withValues(alpha: isDark ? 0.35 : 0.10),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.wb_cloudy_outlined,
+                        color: isDark
+                            ? ShweYatColors.goldMuted
+                            : ShweYatColors.tealDeep,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                widget.profile.city.nameMm,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: isDark
+                                      ? const Color(0xFF263333)
+                                      : const Color(0xFFF5F5F4),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  widget.profile.city.countryCode,
+                                  style: theme.textTheme.labelSmall?.copyWith(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 10,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'မိုးလေဝသ ၇ ရက်စာ (Week 2 တွင် ချိတ်ဆက်မည်)',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: theme.textTheme.bodySmall?.color,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // Daily Horoscope Summary Card
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        'ယနေ့ ဟောစာတမ်း',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? ShweYatColors.goldMuted
+                              : ShweYatColors.tealDeep,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '• ${widget.profile.sign.fullNameMm}',
+                          style: theme.textTheme.bodySmall,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    horoscope.summary,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark
+                          ? const Color(0xFF223030)
+                          : ShweYatColors.cream,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: horoscope.luckyColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isDark
+                                  ? Colors.white24
+                                  : Colors.black.withValues(alpha: 0.15),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'ကံကောင်းအရောင်: ${horoscope.luckyColorNameMm}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () => widget.onNavigateTab(2),
+                      child: const Text(
+                        'အပြည့်အစုံ ဖတ်မည်',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          // Quick Dream Search Bar
+          Card(
+            child: InkWell(
+              onTap: () => widget.onNavigateTab(3),
+              borderRadius: BorderRadius.circular(18),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.search_rounded,
+                      size: 20,
+                      color: theme.textTheme.bodySmall?.color,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'မနေ့ညက ဘာအိမ်မက် မက်လဲ? ရှာကြည့်ပါ...',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
