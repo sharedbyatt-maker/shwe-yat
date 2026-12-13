@@ -3,13 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
 import '../core/myanmar_calendar/myanmar_date.dart';
 import '../models/user_profile.dart';
+import '../models/weather_data.dart';
 import '../services/starter_data_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/weather_forecast_sheet.dart';
 
-/// Week 1 Home Screen (Single-Screen Morning Digest):
+/// Home Screen (Single-Screen Morning Digest):
 /// - Greeting + Sign pill + Theme toggle + Profile edit
 /// - Hero Card: Myanmar Date, Sabbath/Auspicious badges, live MMT clock badge when outside UTC+6:30
-/// - Compact Weather Strip (Week 1 offline placeholder; live Open-Meteo in Week 2)
+/// - Compact Weather Strip (live/cached Open-Meteo data, tap -> 7-Day Forecast sheet, city tap -> Worldwide City Picker)
 /// - Daily Horoscope Summary Card
 /// - Quick Dream Search Bar
 class HomeScreen extends StatefulWidget {
@@ -17,6 +19,11 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.profile,
     required this.starterData,
+    required this.weather,
+    required this.weatherLoading,
+    required this.weatherOfflineFallback,
+    required this.onRefreshWeather,
+    required this.onOpenCityPicker,
     required this.onToggleTheme,
     required this.onOpenProfileEdit,
     required this.onNavigateTab,
@@ -24,6 +31,11 @@ class HomeScreen extends StatefulWidget {
 
   final UserProfile profile;
   final StarterDataService starterData;
+  final WeatherReport? weather;
+  final bool weatherLoading;
+  final bool weatherOfflineFallback;
+  final Future<void> Function() onRefreshWeather;
+  final Future<void> Function() onOpenCityPicker;
   final VoidCallback onToggleTheme;
   final VoidCallback onOpenProfileEdit;
   final ValueChanged<int> onNavigateTab;
@@ -71,6 +83,30 @@ class _HomeScreenState extends State<HomeScreen> {
     final minute = mmt.minute.toString().padLeft(2, '0');
     final period = hour24 >= 12 ? 'PM' : 'AM';
     return '${hour12.toString().padLeft(2, '0')}:$minute $period';
+  }
+
+  void _openForecastSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (sheetCtx) {
+        return WeatherForecastSheet(
+          city: widget.profile.city,
+          report: widget.weather,
+          isLoading: widget.weatherLoading,
+          isOfflineFallback: widget.weatherOfflineFallback,
+          onRefresh: () {
+            Navigator.of(sheetCtx).pop();
+            widget.onRefreshWeather();
+          },
+          onChangeCity: () {
+            Navigator.of(sheetCtx).pop();
+            widget.onOpenCityPicker();
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -359,81 +395,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
           const SizedBox(height: 14),
 
-          // Compact Weather Strip (Week 1 Offline Placeholder)
-          Card(
-            child: InkWell(
-              onTap: widget.onOpenProfileEdit,
-              borderRadius: BorderRadius.circular(18),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 42,
-                      height: 42,
-                      decoration: BoxDecoration(
-                        color: ShweYatColors.tealDeep
-                            .withValues(alpha: isDark ? 0.35 : 0.10),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        Icons.wb_cloudy_outlined,
-                        color: isDark
-                            ? ShweYatColors.goldMuted
-                            : ShweYatColors.tealDeep,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Text(
-                                widget.profile.city.nameMm,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: isDark
-                                      ? const Color(0xFF263333)
-                                      : const Color(0xFFF5F5F4),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  widget.profile.city.countryCode,
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 10,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            'မိုးလေဝသ ၇ ရက်စာ (Week 2 တွင် ချိတ်ဆက်မည်)',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      Icons.chevron_right_rounded,
-                      color: theme.textTheme.bodySmall?.color,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          // Compact Weather Strip (Live + Offline-First Cache)
+          _WeatherStripCard(
+            city: widget.profile.city,
+            weather: widget.weather,
+            isLoading: widget.weatherLoading,
+            isOfflineFallback: widget.weatherOfflineFallback,
+            onTapCard: _openForecastSheet,
+            onTapCity: widget.onOpenCityPicker,
+            onTapRetry: widget.onRefreshWeather,
           ),
 
           const SizedBox(height: 14),
@@ -560,6 +530,180 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _WeatherStripCard extends StatelessWidget {
+  const _WeatherStripCard({
+    required this.city,
+    required this.weather,
+    required this.isLoading,
+    required this.isOfflineFallback,
+    required this.onTapCard,
+    required this.onTapCity,
+    required this.onTapRetry,
+  });
+
+  final CityPreset city;
+  final WeatherReport? weather;
+  final bool isLoading;
+  final bool isOfflineFallback;
+  final VoidCallback onTapCard;
+  final Future<void> Function() onTapCity;
+  final Future<void> Function() onTapRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accentColor =
+        isDark ? ShweYatColors.goldMuted : ShweYatColors.tealDeep;
+    final info = weather?.currentInfo;
+
+    return Card(
+      child: InkWell(
+        onTap: onTapCard,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: ShweYatColors.tealDeep
+                      .withValues(alpha: isDark ? 0.35 : 0.10),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: isLoading && weather == null
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: ShweYatColors.tealDeep,
+                        ),
+                      )
+                    : Icon(
+                        info?.icon ?? Icons.wb_cloudy_outlined,
+                        color: accentColor,
+                      ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: InkWell(
+                            onTap: onTapCity,
+                            borderRadius: BorderRadius.circular(8),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    city.nameMm,
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 1.5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: isDark
+                                        ? const Color(0xFF263333)
+                                        : const Color(0xFFF5F5F4),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    city.countryCode,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 10,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.keyboard_arrow_down_rounded,
+                                  size: 16,
+                                  color: theme.textTheme.bodySmall?.color,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    if (weather != null) ...[
+                      Text(
+                        '${info!.labelMm} • မိုးရွာနိုင်ခြေ ${weather!.precipitationProbability}%',
+                        style: theme.textTheme.bodySmall,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (isOfflineFallback)
+                        Text(
+                          'Offline Cache • ${weather!.lastUpdatedLabelMm}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontSize: 10,
+                            color: ShweYatColors.goldMuted,
+                          ),
+                        ),
+                    ] else if (isLoading)
+                      Text(
+                        'မိုးလေဝသ ရယူနေပါသည်...',
+                        style: theme.textTheme.bodySmall,
+                      )
+                    else
+                      Text(
+                        'Offline ဖြစ်နေပါသည် • ပြန်စစ်ရန် နှိပ်ပါ',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (weather != null)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '${weather!.roundedTemp}°C',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        height: 1.15,
+                      ),
+                    ),
+                    Text(
+                      '၇ ရက်စာ ›',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: accentColor,
+                      ),
+                    ),
+                  ],
+                )
+              else if (!isLoading)
+                IconButton(
+                  onPressed: onTapRetry,
+                  tooltip: 'ပြန်လည်စစ်ဆေးမည်',
+                  icon: Icon(Icons.refresh_rounded, color: accentColor),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

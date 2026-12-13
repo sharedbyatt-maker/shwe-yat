@@ -1,0 +1,171 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Maps Open-Meteo WMO weather interpretation codes to natural Burmese labels
+/// and clean Material icons.
+class WmoWeatherInfo {
+  const WmoWeatherInfo({
+    required this.labelMm,
+    required this.icon,
+  });
+
+  final String labelMm;
+  final IconData icon;
+
+  static WmoWeatherInfo fromCode(int code) {
+    if (code == 0) {
+      return const WmoWeatherInfo(
+        labelMm: 'သာယာကြည်လင်',
+        icon: Icons.wb_sunny_rounded,
+      );
+    }
+    if (code == 1 || code == 2) {
+      return const WmoWeatherInfo(
+        labelMm: 'တိမ်အနည်းငယ်',
+        icon: Icons.wb_cloudy_rounded,
+      );
+    }
+    if (code == 3) {
+      return const WmoWeatherInfo(
+        labelMm: 'တိမ်ထူထပ်',
+        icon: Icons.cloud_rounded,
+      );
+    }
+    if (code == 45 || code == 48) {
+      return const WmoWeatherInfo(
+        labelMm: 'မြူဆိုင်း',
+        icon: Icons.foggy,
+      );
+    }
+    if (code >= 51 && code <= 57) {
+      return const WmoWeatherInfo(
+        labelMm: 'မိုးဖွဲဖွဲ',
+        icon: Icons.grain_rounded,
+      );
+    }
+    if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) {
+      return const WmoWeatherInfo(
+        labelMm: 'မိုးရွာနိုင်သည်',
+        icon: Icons.water_drop_rounded,
+      );
+    }
+    if ((code >= 71 && code <= 77) || code == 85 || code == 86) {
+      return const WmoWeatherInfo(
+        labelMm: 'နှင်းကျနိုင်သည်',
+        icon: Icons.ac_unit_rounded,
+      );
+    }
+    if (code >= 95) {
+      return const WmoWeatherInfo(
+        labelMm: 'မိုးခြိမ်းမိုးရွာ',
+        icon: Icons.thunderstorm_rounded,
+      );
+    }
+    return const WmoWeatherInfo(
+      labelMm: 'တိမ်အနည်းငယ်',
+      icon: Icons.wb_cloudy_rounded,
+    );
+  }
+}
+
+class DailyForecast {
+  const DailyForecast({
+    required this.date,
+    required this.weatherCode,
+    required this.tempMax,
+    required this.tempMin,
+    required this.precipitationProbability,
+  });
+
+  final DateTime date;
+  final int weatherCode;
+  final double tempMax;
+  final double tempMin;
+  final int precipitationProbability;
+
+  WmoWeatherInfo get info => WmoWeatherInfo.fromCode(weatherCode);
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'date': date.toIso8601String(),
+        'weatherCode': weatherCode,
+        'tempMax': tempMax,
+        'tempMin': tempMin,
+        'precipitationProbability': precipitationProbability,
+      };
+
+  static DailyForecast fromJson(Map<String, dynamic> json) {
+    return DailyForecast(
+      date: DateTime.tryParse(json['date']?.toString() ?? '') ?? DateTime.now(),
+      weatherCode: (json['weatherCode'] as num?)?.toInt() ?? 0,
+      tempMax: (json['tempMax'] as num?)?.toDouble() ?? 0,
+      tempMin: (json['tempMin'] as num?)?.toDouble() ?? 0,
+      precipitationProbability:
+          (json['precipitationProbability'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class WeatherReport {
+  const WeatherReport({
+    required this.cityId,
+    required this.currentTemp,
+    required this.weatherCode,
+    required this.precipitationProbability,
+    required this.daily,
+    required this.fetchedAt,
+  });
+
+  final String cityId;
+  final double currentTemp;
+  final int weatherCode;
+  final int precipitationProbability;
+  final List<DailyForecast> daily;
+  final DateTime fetchedAt;
+
+  WmoWeatherInfo get currentInfo => WmoWeatherInfo.fromCode(weatherCode);
+  int get roundedTemp => currentTemp.round();
+
+  String get lastUpdatedLabelMm {
+    final h = fetchedAt.hour;
+    final h12 = h % 12 == 0 ? 12 : h % 12;
+    final m = fetchedAt.minute.toString().padLeft(2, '0');
+    final period = h >= 12 ? 'PM' : 'AM';
+    return '$h12:$m $period';
+  }
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'cityId': cityId,
+        'currentTemp': currentTemp,
+        'weatherCode': weatherCode,
+        'precipitationProbability': precipitationProbability,
+        'daily': daily.map((d) => d.toJson()).toList(),
+        'fetchedAt': fetchedAt.toIso8601String(),
+      };
+
+  static WeatherReport fromJson(Map<String, dynamic> json) {
+    final dailyRaw = json['daily'] as List<dynamic>? ?? const [];
+    return WeatherReport(
+      cityId: json['cityId']?.toString() ?? '',
+      currentTemp: (json['currentTemp'] as num?)?.toDouble() ?? 0,
+      weatherCode: (json['weatherCode'] as num?)?.toInt() ?? 0,
+      precipitationProbability:
+          (json['precipitationProbability'] as num?)?.toInt() ?? 0,
+      daily: dailyRaw
+          .map((e) => DailyForecast.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      fetchedAt: DateTime.tryParse(json['fetchedAt']?.toString() ?? '') ??
+          DateTime.now(),
+    );
+  }
+}
+
+class WeatherFetchResult {
+  const WeatherFetchResult({
+    this.report,
+    required this.fromCache,
+    this.isOfflineFallback = false,
+  });
+
+  final WeatherReport? report;
+  final bool fromCache;
+  final bool isOfflineFallback;
+}

@@ -49,7 +49,8 @@ enum MyanmarSign {
   }
 }
 
-/// Quick preset cities for worldwide Myanmar users (PLAN_v2.md).
+/// City model supporting both quick presets and any worldwide city via
+/// Open-Meteo Geocoding API.
 class CityPreset {
   const CityPreset({
     required this.id,
@@ -57,7 +58,9 @@ class CityPreset {
     required this.nameEn,
     required this.countryCode,
     required this.countryNameMm,
-    required this.utcOffsetMinutes,
+    required this.latitude,
+    required this.longitude,
+    this.admin1,
   });
 
   final String id;
@@ -65,9 +68,59 @@ class CityPreset {
   final String nameEn;
   final String countryCode;
   final String countryNameMm;
-  final int utcOffsetMinutes;
+  final double latitude;
+  final double longitude;
+  final String? admin1;
 
-  bool get isMyanmar => countryCode == 'MM';
+  bool get isMyanmar => countryCode.toUpperCase() == 'MM';
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'id': id,
+        'nameMm': nameMm,
+        'nameEn': nameEn,
+        'countryCode': countryCode,
+        'countryNameMm': countryNameMm,
+        'latitude': latitude,
+        'longitude': longitude,
+        if (admin1 != null) 'admin1': admin1,
+      };
+
+  static CityPreset fromJson(Map<String, dynamic> json) {
+    return CityPreset(
+      id: json['id']?.toString() ?? 'ygn',
+      nameMm: json['nameMm']?.toString() ?? json['nameEn']?.toString() ?? 'ရန်ကုန်',
+      nameEn: json['nameEn']?.toString() ?? 'Yangon',
+      countryCode: json['countryCode']?.toString() ?? 'MM',
+      countryNameMm: json['countryNameMm']?.toString() ??
+          countryNameForCode(json['countryCode']?.toString() ?? 'MM'),
+      latitude: (json['latitude'] as num?)?.toDouble() ?? 16.8661,
+      longitude: (json['longitude'] as num?)?.toDouble() ?? 96.1951,
+      admin1: json['admin1']?.toString(),
+    );
+  }
+
+  static String countryNameForCode(String code, {String? fallback}) {
+    const map = <String, String>{
+      'MM': 'မြန်မာ',
+      'TH': 'ထိုင်း',
+      'SG': 'စင်ကာပူ',
+      'MY': 'မလေးရှား',
+      'JP': 'ဂျပန်',
+      'KR': 'ကိုရီးယား',
+      'GB': 'ယူကေ',
+      'UK': 'ယူကေ',
+      'US': 'အမေရိကန်',
+      'AU': 'ဩစတြေးလျ',
+      'AE': 'ယူအေအီး',
+      'CA': 'ကနေဒါ',
+      'DE': 'ဂျာမနီ',
+      'FR': 'ပြင်သစ်',
+      'CN': 'တရုတ်',
+      'TW': 'ထိုင်ဝမ်',
+      'IN': 'အိန္ဒိယ',
+    };
+    return map[code.toUpperCase()] ?? fallback ?? code.toUpperCase();
+  }
 
   static const List<CityPreset> presets = <CityPreset>[
     CityPreset(
@@ -76,7 +129,8 @@ class CityPreset {
       nameEn: 'Yangon',
       countryCode: 'MM',
       countryNameMm: 'မြန်မာ',
-      utcOffsetMinutes: 390,
+      latitude: 16.8661,
+      longitude: 96.1951,
     ),
     CityPreset(
       id: 'mdy',
@@ -84,7 +138,8 @@ class CityPreset {
       nameEn: 'Mandalay',
       countryCode: 'MM',
       countryNameMm: 'မြန်မာ',
-      utcOffsetMinutes: 390,
+      latitude: 21.9588,
+      longitude: 96.0891,
     ),
     CityPreset(
       id: 'bkk',
@@ -92,7 +147,8 @@ class CityPreset {
       nameEn: 'Bangkok',
       countryCode: 'TH',
       countryNameMm: 'ထိုင်း',
-      utcOffsetMinutes: 420,
+      latitude: 13.7563,
+      longitude: 100.5018,
     ),
     CityPreset(
       id: 'sgp',
@@ -100,7 +156,8 @@ class CityPreset {
       nameEn: 'Singapore',
       countryCode: 'SG',
       countryNameMm: 'စင်ကာပူ',
-      utcOffsetMinutes: 480,
+      latitude: 1.3521,
+      longitude: 103.8198,
     ),
     CityPreset(
       id: 'kul',
@@ -108,7 +165,8 @@ class CityPreset {
       nameEn: 'Kuala Lumpur',
       countryCode: 'MY',
       countryNameMm: 'မလေးရှား',
-      utcOffsetMinutes: 480,
+      latitude: 3.1390,
+      longitude: 101.6869,
     ),
     CityPreset(
       id: 'tyo',
@@ -116,7 +174,8 @@ class CityPreset {
       nameEn: 'Tokyo',
       countryCode: 'JP',
       countryNameMm: 'ဂျပန်',
-      utcOffsetMinutes: 540,
+      latitude: 35.6762,
+      longitude: 139.6503,
     ),
     CityPreset(
       id: 'sel',
@@ -124,7 +183,8 @@ class CityPreset {
       nameEn: 'Seoul',
       countryCode: 'KR',
       countryNameMm: 'ကိုရီးယား',
-      utcOffsetMinutes: 540,
+      latitude: 37.5665,
+      longitude: 126.9780,
     ),
     CityPreset(
       id: 'lon',
@@ -132,7 +192,8 @@ class CityPreset {
       nameEn: 'London',
       countryCode: 'UK',
       countryNameMm: 'ယူကေ',
-      utcOffsetMinutes: 0,
+      latitude: 51.5072,
+      longitude: -0.1276,
     ),
   ];
 

@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/user_profile.dart';
+import '../models/weather_data.dart';
 import '../services/holiday_service.dart';
 import '../services/starter_data_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/city_picker_sheet.dart';
 import 'calendar_screen.dart';
 import 'dreams_screen.dart';
 import 'home_screen.dart';
@@ -16,12 +18,20 @@ class MainShell extends StatefulWidget {
     required this.profile,
     required this.holidayService,
     required this.starterData,
+    required this.weather,
+    required this.weatherLoading,
+    required this.weatherOfflineFallback,
+    required this.onRefreshWeather,
     required this.onUpdateProfile,
   });
 
   final UserProfile profile;
   final HolidayService holidayService;
   final StarterDataService starterData;
+  final WeatherReport? weather;
+  final bool weatherLoading;
+  final bool weatherOfflineFallback;
+  final Future<void> Function() onRefreshWeather;
   final ValueChanged<UserProfile> onUpdateProfile;
 
   @override
@@ -46,6 +56,16 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
+  Future<void> _openCityPicker() async {
+    final picked = await CityPickerSheet.show(
+      context,
+      selectedCity: widget.profile.city,
+    );
+    if (picked != null) {
+      widget.onUpdateProfile(widget.profile.copyWith(city: picked));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -56,6 +76,11 @@ class _MainShellState extends State<MainShell> {
       HomeScreen(
         profile: widget.profile,
         starterData: widget.starterData,
+        weather: widget.weather,
+        weatherLoading: widget.weatherLoading,
+        weatherOfflineFallback: widget.weatherOfflineFallback,
+        onRefreshWeather: widget.onRefreshWeather,
+        onOpenCityPicker: _openCityPicker,
         onToggleTheme: () => widget.onUpdateProfile(
           widget.profile.copyWith(isDarkMode: !widget.profile.isDarkMode),
         ),

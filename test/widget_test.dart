@@ -10,6 +10,7 @@ void main() {
 
     await tester.pumpWidget(
       ShweYatApp(
+        enableNetworkOnBoot: false,
         initialProfile: UserProfile(
           onboardingCompleted: false,
           sign: MyanmarSign.mon,

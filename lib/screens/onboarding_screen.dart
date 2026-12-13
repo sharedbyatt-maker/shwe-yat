@@ -3,6 +3,7 @@ import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
 import '../core/myanmar_calendar/myanmar_date.dart';
 import '../models/user_profile.dart';
 import '../theme/app_theme.dart';
+import '../widgets/city_picker_sheet.dart';
 
 /// 10-second login-free onboarding:
 /// 1) Birth date -> auto-detect 8 နေ့နံ (with Wed AM/PM -> ဗုဒ္ဓဟူး / ရာဟု)
@@ -63,6 +64,16 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final mmMonth = MyanmarCalendarEngine.gregorianMonthNameMm(date.month);
     final mmDay = MyanmarDate.toMyanmarDigits(date.day);
     return '${date.year} $mmMonth $mmDay ရက်';
+  }
+
+  Future<void> _openWorldwideCityPicker() async {
+    final picked = await CityPickerSheet.show(
+      context,
+      selectedCity: _selectedCity,
+    );
+    if (picked != null && mounted) {
+      setState(() => _selectedCity = picked);
+    }
   }
 
   void _submit() {
@@ -287,37 +298,92 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                       title: 'လက်ရှိနေထိုင်ရာ မြို့ / နိုင်ငံ',
                       subtitle:
                           'ပြည်ပရောက် မြန်မာများအတွက် မြန်မာစံတော်ချိန် (MMT) နှင့် သက်ဆိုင်ရာနိုင်ငံ ရုံးပိတ်ရက်များ တွဲဖက်ပြပေးပါမည်။',
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: CityPreset.presets.map((city) {
-                          final selected = city.id == _selectedCity.id;
-                          return ChoiceChip(
-                            label: Text('${city.nameMm} (${city.countryCode})'),
-                            selected: selected,
-                            onSelected: (_) {
-                              setState(() {
-                                _selectedCity = city;
-                              });
-                            },
-                            selectedColor: ShweYatColors.tealDeep,
-                            labelStyle: TextStyle(
-                              fontSize: 12.5,
-                              fontWeight: FontWeight.w600,
-                              color: selected
-                                  ? Colors.white
-                                  : theme.colorScheme.onSurface,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          InkWell(
+                            onTap: _openWorldwideCityPicker,
+                            borderRadius: BorderRadius.circular(14),
+                            child: Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isDark
+                                    ? const Color(0xFF223030)
+                                    : ShweYatColors.cream,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: ShweYatColors.tealDeep
+                                      .withValues(alpha: 0.45),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.public_rounded,
+                                    size: 19,
+                                    color: isDark
+                                        ? ShweYatColors.goldMuted
+                                        : ShweYatColors.tealDeep,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      '${_selectedCity.nameMm} (${_selectedCity.countryCode}) • အခြားမြို့ ရှာမည်',
+                                      style:
+                                          theme.textTheme.bodyMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                        color: theme.colorScheme.onSurface,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    Icons.search_rounded,
+                                    size: 18,
+                                    color: theme.textTheme.bodySmall?.color,
+                                  ),
+                                ],
+                              ),
                             ),
-                            side: BorderSide(
-                              color: selected
-                                  ? ShweYatColors.tealDeep
-                                  : (isDark
-                                      ? ShweYatColors.borderDark
-                                      : ShweYatColors.borderLight),
-                            ),
-                            showCheckmark: false,
-                          );
-                        }).toList(),
+                          ),
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: CityPreset.presets.map((city) {
+                              final selected = city.id == _selectedCity.id;
+                              return ChoiceChip(
+                                label:
+                                    Text('${city.nameMm} (${city.countryCode})'),
+                                selected: selected,
+                                onSelected: (_) {
+                                  setState(() {
+                                    _selectedCity = city;
+                                  });
+                                },
+                                selectedColor: ShweYatColors.tealDeep,
+                                labelStyle: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: selected
+                                      ? Colors.white
+                                      : theme.colorScheme.onSurface,
+                                ),
+                                side: BorderSide(
+                                  color: selected
+                                      ? ShweYatColors.tealDeep
+                                      : (isDark
+                                          ? ShweYatColors.borderDark
+                                          : ShweYatColors.borderLight),
+                                ),
+                                showCheckmark: false,
+                              );
+                            }).toList(),
+                          ),
+                        ],
                       ),
                     ),
                   ],
