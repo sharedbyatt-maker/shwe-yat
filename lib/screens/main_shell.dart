@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/user_profile.dart';
 import '../models/weather_data.dart';
 import '../services/holiday_service.dart';
+import '../services/horoscope_service.dart';
 import '../services/starter_data_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/city_picker_sheet.dart';
@@ -17,6 +18,7 @@ class MainShell extends StatefulWidget {
     super.key,
     required this.profile,
     required this.holidayService,
+    required this.horoscopeService,
     required this.starterData,
     required this.weather,
     required this.weatherLoading,
@@ -27,6 +29,7 @@ class MainShell extends StatefulWidget {
 
   final UserProfile profile;
   final HolidayService holidayService;
+  final HoroscopeService horoscopeService;
   final StarterDataService starterData;
   final WeatherReport? weather;
   final bool weatherLoading;
@@ -75,7 +78,7 @@ class _MainShellState extends State<MainShell> {
     final screens = <Widget>[
       HomeScreen(
         profile: widget.profile,
-        starterData: widget.starterData,
+        horoscopeService: widget.horoscopeService,
         weather: widget.weather,
         weatherLoading: widget.weatherLoading,
         weatherOfflineFallback: widget.weatherOfflineFallback,
@@ -96,10 +99,7 @@ class _MainShellState extends State<MainShell> {
       ),
       HoroscopeScreen(
         profile: widget.profile,
-        starterData: widget.starterData,
-        onSelectSign: (sign) => widget.onUpdateProfile(
-          widget.profile.copyWith(sign: sign),
-        ),
+        horoscopeService: widget.horoscopeService,
       ),
       DreamsScreen(
         starterData: widget.starterData,

@@ -5,6 +5,7 @@ import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'services/holiday_service.dart';
 import 'services/home_widget_sync_service.dart';
+import 'services/horoscope_service.dart';
 import 'services/preferences_service.dart';
 import 'services/starter_data_service.dart';
 import 'services/weather_service.dart';
@@ -15,6 +16,7 @@ class ShweYatApp extends StatefulWidget {
     super.key,
     this.initialProfile,
     this.holidayService,
+    this.horoscopeService,
     this.starterDataService,
     this.weatherService,
     this.homeWidgetSyncService,
@@ -23,6 +25,7 @@ class ShweYatApp extends StatefulWidget {
 
   final UserProfile? initialProfile;
   final HolidayService? holidayService;
+  final HoroscopeService? horoscopeService;
   final StarterDataService? starterDataService;
   final WeatherService? weatherService;
   final HomeWidgetSyncService? homeWidgetSyncService;
@@ -35,6 +38,7 @@ class ShweYatApp extends StatefulWidget {
 class _ShweYatAppState extends State<ShweYatApp> {
   final PreferencesService _prefs = PreferencesService();
   late final HolidayService _holidayService;
+  late final HoroscopeService _horoscopeService;
   late final StarterDataService _starterData;
   late final WeatherService _weatherService;
   late final HomeWidgetSyncService _widgetSync;
@@ -49,6 +53,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
   void initState() {
     super.initState();
     _holidayService = widget.holidayService ?? HolidayService();
+    _horoscopeService = widget.horoscopeService ?? HoroscopeService();
     _starterData = widget.starterDataService ?? StarterDataService();
     _weatherService = widget.weatherService ?? WeatherService();
     _widgetSync = widget.homeWidgetSyncService ?? const HomeWidgetSyncService();
@@ -59,6 +64,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
     final profile = widget.initialProfile ?? await _prefs.loadProfile();
     await Future.wait<void>([
       _holidayService.load(),
+      _horoscopeService.load(),
       _starterData.load(),
     ]);
     final cachedWeather = await _weatherService.loadCachedWeather(profile.city);
@@ -144,6 +150,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
               ? MainShell(
                   profile: profile,
                   holidayService: _holidayService,
+                  horoscopeService: _horoscopeService,
                   starterData: _starterData,
                   weather: _weather,
                   weatherLoading: _weatherLoading,

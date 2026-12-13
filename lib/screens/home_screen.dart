@@ -4,8 +4,9 @@ import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
 import '../core/myanmar_calendar/myanmar_date.dart';
 import '../models/user_profile.dart';
 import '../models/weather_data.dart';
-import '../services/starter_data_service.dart';
+import '../services/horoscope_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/share_card_modal.dart';
 import '../widgets/weather_forecast_sheet.dart';
 
 /// Home Screen (Single-Screen Morning Digest):
@@ -18,7 +19,7 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.profile,
-    required this.starterData,
+    required this.horoscopeService,
     required this.weather,
     required this.weatherLoading,
     required this.weatherOfflineFallback,
@@ -30,7 +31,7 @@ class HomeScreen extends StatefulWidget {
   });
 
   final UserProfile profile;
-  final StarterDataService starterData;
+  final HoroscopeService horoscopeService;
   final WeatherReport? weather;
   final bool weatherLoading;
   final bool weatherOfflineFallback;
@@ -116,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final todayMm = MyanmarCalendarEngine.fromGregorian(_now);
     final nextSabbath = MyanmarCalendarEngine.nextSabbath(_now);
     final horoscope =
-        widget.starterData.getDailyPreview(widget.profile.sign, _now);
+        widget.horoscopeService.getDailyHoroscope(widget.profile.sign, _now);
 
     final gregorianLabel =
         '${_now.year} ${MyanmarCalendarEngine.gregorianMonthNameMm(_now.month)} ${MyanmarDate.toMyanmarDigits(_now.day)} ရက်';
@@ -435,6 +436,20 @@ class _HomeScreenState extends State<HomeScreen> {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: List<Widget>.generate(5, (i) {
+                          final filled = i < horoscope.starRating;
+                          return Icon(
+                            Icons.star_rounded,
+                            size: 14,
+                            color: filled
+                                ? ShweYatColors.goldMuted
+                                : ShweYatColors.goldMuted
+                                    .withValues(alpha: 0.25),
+                          );
+                        }),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -485,15 +500,53 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => widget.onNavigateTab(2),
-                      child: const Text(
-                        'အပြည့်အစုံ ဖတ်မည်',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () => widget.onNavigateTab(2),
+                          child: const Text(
+                            'အပြည့်အစုံ ဖတ်မည်',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          onPressed: () => ShareCardModal.show(
+                            context,
+                            horoscope: horoscope,
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: isDark
+                                ? const Color(0xFF263333)
+                                : ShweYatColors.goldSoft,
+                            foregroundColor: isDark
+                                ? ShweYatColors.goldMuted
+                                : ShweYatColors.textPrimaryLight,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 13,
+                            ),
+                          ),
+                          icon: const Icon(Icons.share_rounded, size: 16),
+                          label: const Text(
+                            'Share',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
