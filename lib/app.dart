@@ -3,11 +3,12 @@ import 'models/user_profile.dart';
 import 'models/weather_data.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
+import 'services/dream_service.dart';
 import 'services/holiday_service.dart';
 import 'services/home_widget_sync_service.dart';
 import 'services/horoscope_service.dart';
+import 'services/notification_service.dart';
 import 'services/preferences_service.dart';
-import 'services/starter_data_service.dart';
 import 'services/weather_service.dart';
 import 'theme/app_theme.dart';
 
@@ -17,18 +18,20 @@ class ShweYatApp extends StatefulWidget {
     this.initialProfile,
     this.holidayService,
     this.horoscopeService,
-    this.starterDataService,
+    this.dreamService,
     this.weatherService,
     this.homeWidgetSyncService,
+    this.notificationService,
     this.enableNetworkOnBoot = true,
   });
 
   final UserProfile? initialProfile;
   final HolidayService? holidayService;
   final HoroscopeService? horoscopeService;
-  final StarterDataService? starterDataService;
+  final DreamService? dreamService;
   final WeatherService? weatherService;
   final HomeWidgetSyncService? homeWidgetSyncService;
+  final NotificationService? notificationService;
   final bool enableNetworkOnBoot;
 
   @override
@@ -39,9 +42,10 @@ class _ShweYatAppState extends State<ShweYatApp> {
   final PreferencesService _prefs = PreferencesService();
   late final HolidayService _holidayService;
   late final HoroscopeService _horoscopeService;
-  late final StarterDataService _starterData;
+  late final DreamService _dreamService;
   late final WeatherService _weatherService;
   late final HomeWidgetSyncService _widgetSync;
+  late final NotificationService _notifications;
 
   UserProfile? _profile;
   WeatherReport? _weather;
@@ -49,15 +53,34 @@ class _ShweYatAppState extends State<ShweYatApp> {
   bool _weatherOfflineFallback = false;
   bool _ready = false;
 
+  int? _externalTabIndex;
+  int _externalTabToken = 0;
+
   @override
   void initState() {
     super.initState();
     _holidayService = widget.holidayService ?? HolidayService();
     _horoscopeService = widget.horoscopeService ?? HoroscopeService();
-    _starterData = widget.starterDataService ?? StarterDataService();
+    _dreamService = widget.dreamService ?? DreamService();
     _weatherService = widget.weatherService ?? WeatherService();
     _widgetSync = widget.homeWidgetSyncService ?? const HomeWidgetSyncService();
+    _notifications = widget.notificationService ?? NotificationService();
     _bootstrap();
+  }
+
+  void _routeNotificationPayload(String payload) {
+    int? targetTab;
+    if (payload == NotificationService.payloadHoroscope) {
+      targetTab = 2;
+    } else if (payload == NotificationService.payloadCalendar) {
+      targetTab = 1;
+    }
+    if (targetTab != null && mounted) {
+      setState(() {
+        _externalTabIndex = targetTab;
+        _externalTabToken++;
+      });
+    }
   }
 
   Future<void> _bootstrap() async {
@@ -65,9 +88,13 @@ class _ShweYatAppState extends State<ShweYatApp> {
     await Future.wait<void>([
       _holidayService.load(),
       _horoscopeService.load(),
-      _starterData.load(),
+      _dreamService.load(),
     ]);
     final cachedWeather = await _weatherService.loadCachedWeather(profile.city);
+
+    final launchPayload = await _notifications.initialize(
+      onTapPayload: _routeNotificationPayload,
+    );
 
     if (!mounted) return;
     setState(() {
@@ -76,8 +103,15 @@ class _ShweYatAppState extends State<ShweYatApp> {
       _ready = true;
     });
 
-    // Push immediate cached/offline date + weather to Android Home Screen Widget.
+    if (launchPayload != null) {
+      _routeNotificationPayload(launchPayload);
+    }
+
+    // Sync Android 4x2 Home Screen Widget & local timezone notifications.
     await _widgetSync.sync(city: profile.city, weather: cachedWeather);
+    if (profile.onboardingCompleted) {
+      await _notifications.syncSchedules(profile);
+    }
 
     if (widget.enableNetworkOnBoot && profile.onboardingCompleted) {
       await _refreshWeatherFor(profile.city);
@@ -91,7 +125,6 @@ class _ShweYatAppState extends State<ShweYatApp> {
     final result = await _weatherService.fetchWeather(city);
     if (!mounted) return;
 
-    // Ignore stale response if user already switched to another city.
     if (_profile?.city.id != city.id) return;
 
     setState(() {
@@ -104,13 +137,28 @@ class _ShweYatAppState extends State<ShweYatApp> {
   }
 
   Future<void> _handleProfileUpdate(UserProfile updated) async {
-    final previousCityId = _profile?.city.id;
-    final wasOnboarded = _profile?.onboardingCompleted ?? false;
+    final previous = _profile;
+    final previousCityId = previous?.city.id;
+    final wasOnboarded = previous?.onboardingCompleted ?? false;
     setState(() => _profile = updated);
     await _prefs.saveProfile(updated);
 
     final cityChanged = previousCityId != updated.city.id;
     final justFinishedOnboarding = !wasOnboarded && updated.onboardingCompleted;
+
+    if (justFinishedOnboarding) {
+      await _notifications.requestPermissions();
+    }
+
+    final notificationPrefsChanged = justFinishedOnboarding ||
+        previous?.dailyHoroscopeReminder != updated.dailyHoroscopeReminder ||
+        previous?.morningReminderHour != updated.morningReminderHour ||
+        previous?.morningReminderMinute != updated.morningReminderMinute ||
+        previous?.sabbathEveReminder != updated.sabbathEveReminder;
+
+    if (notificationPrefsChanged && updated.onboardingCompleted) {
+      await _notifications.syncSchedules(updated);
+    }
 
     if (cityChanged || justFinishedOnboarding) {
       final cached = await _weatherService.loadCachedWeather(updated.city);
@@ -127,17 +175,27 @@ class _ShweYatAppState extends State<ShweYatApp> {
     }
   }
 
+  ThemeMode _resolveThemeMode(AppThemeMode mode) {
+    switch (mode) {
+      case AppThemeMode.system:
+        return ThemeMode.system;
+      case AppThemeMode.light:
+        return ThemeMode.light;
+      case AppThemeMode.dark:
+        return ThemeMode.dark;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = _profile;
-    final isDark = profile?.isDarkMode ?? false;
 
     return MaterialApp(
       title: 'ရွှေရက် (Shwe Yat)',
       debugShowCheckedModeBanner: false,
       theme: ShweYatTheme.light(),
       darkTheme: ShweYatTheme.dark(),
-      themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+      themeMode: _resolveThemeMode(profile?.themeMode ?? AppThemeMode.light),
       home: !_ready || profile == null
           ? const Scaffold(
               body: Center(
@@ -151,12 +209,16 @@ class _ShweYatAppState extends State<ShweYatApp> {
                   profile: profile,
                   holidayService: _holidayService,
                   horoscopeService: _horoscopeService,
-                  starterData: _starterData,
+                  dreamService: _dreamService,
                   weather: _weather,
                   weatherLoading: _weatherLoading,
                   weatherOfflineFallback: _weatherOfflineFallback,
                   onRefreshWeather: () => _refreshWeatherFor(profile.city),
                   onUpdateProfile: _handleProfileUpdate,
+                  onRequestNotificationPermission:
+                      _notifications.requestPermissions,
+                  externalTabIndex: _externalTabIndex,
+                  externalTabToken: _externalTabToken,
                 )
               : OnboardingScreen(
                   initialProfile: profile,

@@ -1,0 +1,308 @@
+import 'package:material_ui/material_ui.dart';
+import '../models/user_profile.dart';
+import '../services/holiday_service.dart';
+import '../theme/app_theme.dart';
+import '../widgets/city_picker_sheet.dart';
+import 'onboarding_screen.dart';
+
+/// Settings Screen:
+/// - Toggle Daily Morning Horoscope reminder + pick time (default 7:00 AM)
+/// - Toggle Eve-of-Sabbath / Full Moon reminder (6:00 PM)
+/// - Edit Birth Date (နေ့နံ)
+/// - Change City / Country (Worldwide)
+/// - Toggle Residence-Country Holidays
+/// - Switch Light / Dark / System Theme
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({
+    super.key,
+    required this.profile,
+    required this.holidayService,
+    required this.onUpdateProfile,
+    required this.onRequestNotificationPermission,
+  });
+
+  final UserProfile profile;
+  final HolidayService holidayService;
+  final ValueChanged<UserProfile> onUpdateProfile;
+  final Future<void> Function() onRequestNotificationPermission;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  late UserProfile _profile;
+
+  @override
+  void initState() {
+    super.initState();
+    _profile = widget.profile;
+  }
+
+  void _update(UserProfile updated) {
+    setState(() => _profile = updated);
+    widget.onUpdateProfile(updated);
+  }
+
+  String _formatTime(int hour, int minute) {
+    final h12 = hour % 12 == 0 ? 12 : hour % 12;
+    final m = minute.toString().padLeft(2, '0');
+    final period = hour >= 12 ? 'PM' : 'AM';
+    return '$h12:$m $period';
+  }
+
+  Future<void> _pickMorningTime() async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(
+        hour: _profile.morningReminderHour,
+        minute: _profile.morningReminderMinute,
+      ),
+      helpText: 'မနက်ခင်း သတိပေးချိန် ရွေးချယ်ပါ',
+      cancelText: 'မလုပ်တော့ပါ',
+      confirmText: 'ရွေးမည်',
+    );
+    if (picked == null) return;
+    _update(
+      _profile.copyWith(
+        morningReminderHour: picked.hour,
+        morningReminderMinute: picked.minute,
+      ),
+    );
+  }
+
+  Future<void> _openCityPicker() async {
+    final picked = await CityPickerSheet.show(
+      context,
+      selectedCity: _profile.city,
+    );
+    if (picked != null) {
+      _update(_profile.copyWith(city: picked));
+    }
+  }
+
+  Future<void> _openBirthDateEditor() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => OnboardingScreen(
+          initialProfile: _profile,
+          isEditing: true,
+          onComplete: (updated) {
+            _update(updated);
+            Navigator.of(context).pop();
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final accentColor =
+        isDark ? ShweYatColors.goldMuted : ShweYatColors.tealDeep;
+    final hasResidenceHolidays =
+        widget.holidayService.hasCountryData(_profile.city.countryCode);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('ဆက်တင်များ'),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          // Section 1: Notifications
+          _SectionLabel(title: 'သတိပေးချက်များ (Local Timezone)'),
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  value: _profile.dailyHoroscopeReminder,
+                  activeThumbColor: ShweYatColors.tealDeep,
+                  title: const Text(
+                    'နေ့စဉ် ဟောစာတမ်း သတိပေးချက်',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'မနက် ${_formatTime(_profile.morningReminderHour, _profile.morningReminderMinute)} တွင် အသိပေးမည်',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  onChanged: (enabled) async {
+                    if (enabled) {
+                      await widget.onRequestNotificationPermission();
+                    }
+                    _update(_profile.copyWith(dailyHoroscopeReminder: enabled));
+                  },
+                ),
+                if (_profile.dailyHoroscopeReminder) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: Icon(Icons.schedule_rounded,
+                        size: 20, color: accentColor),
+                    title: const Text(
+                      'သတိပေးချိန် ပြောင်းရန်',
+                      style: TextStyle(fontSize: 13),
+                    ),
+                    trailing: Text(
+                      _formatTime(
+                        _profile.morningReminderHour,
+                        _profile.morningReminderMinute,
+                      ),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: accentColor,
+                      ),
+                    ),
+                    onTap: _pickMorningTime,
+                  ),
+                ],
+                const Divider(height: 1),
+                SwitchListTile(
+                  value: _profile.sabbathEveReminder,
+                  activeThumbColor: ShweYatColors.tealDeep,
+                  title: const Text(
+                    'ဥပုသ်နေ့ အကြို သတိပေးချက်',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'ဥပုသ်နေ့ / လပြည့်နေ့ မတိုင်မီ ညနေ ၆:၀၀ တွင် အသိပေးမည်',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  onChanged: (enabled) async {
+                    if (enabled) {
+                      await widget.onRequestNotificationPermission();
+                    }
+                    _update(_profile.copyWith(sabbathEveReminder: enabled));
+                  },
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 18),
+
+          // Section 2: Profile & Location
+          _SectionLabel(title: 'ကိုယ်ရေးအချက်အလက်နှင့် တည်နေရာ'),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.auto_awesome, size: 20, color: accentColor),
+                  title: const Text(
+                    'မွေးနေ့နှင့် နေ့နံ',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    _profile.sign.fullNameMm,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _openBirthDateEditor,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading:
+                      Icon(Icons.public_rounded, size: 20, color: accentColor),
+                  title: const Text(
+                    'လက်ရှိမြို့ / နိုင်ငံ',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    '${_profile.city.nameMm} (${_profile.city.countryNameMm})',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _openCityPicker,
+                ),
+                if (hasResidenceHolidays) ...[
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    value: _profile.showLocalHolidays,
+                    activeThumbColor: ShweYatColors.tealDeep,
+                    title: Text(
+                      '${_profile.city.countryNameMm} ရုံးပိတ်ရက် ပြမည်',
+                      style: const TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'ပြက္ခဒိန်တွင် မြန်မာရုံးပိတ်ရက်နှင့် တွဲဖက်ပြသမည်',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    onChanged: (enabled) =>
+                        _update(_profile.copyWith(showLocalHolidays: enabled)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 18),
+
+          // Section 3: Appearance (System / Light / Dark)
+          _SectionLabel(title: 'အသွင်အပြင် (Theme)'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: SegmentedButton<AppThemeMode>(
+                segments: const <ButtonSegment<AppThemeMode>>[
+                  ButtonSegment<AppThemeMode>(
+                    value: AppThemeMode.system,
+                    label: Text('စနစ်အတိုင်း', style: TextStyle(fontSize: 12)),
+                    icon: Icon(Icons.brightness_auto_outlined, size: 16),
+                  ),
+                  ButtonSegment<AppThemeMode>(
+                    value: AppThemeMode.light,
+                    label: Text('အလင်း', style: TextStyle(fontSize: 12)),
+                    icon: Icon(Icons.light_mode_outlined, size: 16),
+                  ),
+                  ButtonSegment<AppThemeMode>(
+                    value: AppThemeMode.dark,
+                    label: Text('အမှောင်', style: TextStyle(fontSize: 12)),
+                    icon: Icon(Icons.dark_mode_outlined, size: 16),
+                  ),
+                ],
+                selected: <AppThemeMode>{_profile.themeMode},
+                onSelectionChanged: (selection) {
+                  if (selection.isEmpty) return;
+                  _update(_profile.copyWith(themeMode: selection.first));
+                },
+                showSelectedIcon: false,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 20),
+          Center(
+            child: Text(
+              'ရွှေရက် (Shwe Yat) • v1.0.0\nဖျော်ဖြေရေးနှင့် အကြံပြုချက်အတွက်သာ ဖြစ်ပါသည်။',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.labelSmall,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(left: 4, bottom: 8),
+      child: Text(
+        title,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+      ),
+    );
+  }
+}

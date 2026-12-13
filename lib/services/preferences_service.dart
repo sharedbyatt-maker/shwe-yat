@@ -9,7 +9,12 @@ class PreferencesService {
   static const String _keyCityId = 'city_id';
   static const String _keyCityJson = 'city_json';
   static const String _keyIsDarkMode = 'is_dark_mode';
+  static const String _keyThemeMode = 'theme_mode';
   static const String _keyShowLocalHolidays = 'show_local_holidays';
+  static const String _keyDailyHoroscopeReminder = 'daily_horoscope_reminder';
+  static const String _keyMorningHour = 'morning_reminder_hour';
+  static const String _keyMorningMinute = 'morning_reminder_minute';
+  static const String _keySabbathEveReminder = 'sabbath_eve_reminder';
 
   Future<UserProfile> loadProfile() async {
     final prefs = await SharedPreferences.getInstance();
@@ -33,16 +38,33 @@ class PreferencesService {
       city = CityPreset.fromId(prefs.getString(_keyCityId));
     }
 
-    final isDarkMode = prefs.getBool(_keyIsDarkMode) ?? false;
+    final savedThemeId = prefs.getString(_keyThemeMode);
+    AppThemeMode themeMode;
+    if (savedThemeId != null) {
+      themeMode = AppThemeMode.fromId(savedThemeId);
+    } else {
+      final legacyDark = prefs.getBool(_keyIsDarkMode) ?? false;
+      themeMode = legacyDark ? AppThemeMode.dark : AppThemeMode.light;
+    }
+
     final showLocalHolidays = prefs.getBool(_keyShowLocalHolidays) ?? true;
+    final dailyHoroscopeReminder =
+        prefs.getBool(_keyDailyHoroscopeReminder) ?? true;
+    final morningHour = prefs.getInt(_keyMorningHour) ?? 7;
+    final morningMinute = prefs.getInt(_keyMorningMinute) ?? 0;
+    final sabbathEveReminder = prefs.getBool(_keySabbathEveReminder) ?? true;
 
     return UserProfile(
       onboardingCompleted: onboardingCompleted,
       birthDate: birthDate,
       sign: sign,
       city: city,
-      isDarkMode: isDarkMode,
+      themeMode: themeMode,
       showLocalHolidays: showLocalHolidays,
+      dailyHoroscopeReminder: dailyHoroscopeReminder,
+      morningReminderHour: morningHour,
+      morningReminderMinute: morningMinute,
+      sabbathEveReminder: sabbathEveReminder,
     );
   }
 
@@ -58,7 +80,15 @@ class PreferencesService {
     await prefs.setString(_keySignId, profile.sign.id);
     await prefs.setString(_keyCityId, profile.city.id);
     await prefs.setString(_keyCityJson, jsonEncode(profile.city.toJson()));
+    await prefs.setString(_keyThemeMode, profile.themeMode.id);
     await prefs.setBool(_keyIsDarkMode, profile.isDarkMode);
     await prefs.setBool(_keyShowLocalHolidays, profile.showLocalHolidays);
+    await prefs.setBool(
+      _keyDailyHoroscopeReminder,
+      profile.dailyHoroscopeReminder,
+    );
+    await prefs.setInt(_keyMorningHour, profile.morningReminderHour);
+    await prefs.setInt(_keyMorningMinute, profile.morningReminderMinute);
+    await prefs.setBool(_keySabbathEveReminder, profile.sabbathEveReminder);
   }
 }

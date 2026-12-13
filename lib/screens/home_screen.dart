@@ -26,8 +26,9 @@ class HomeScreen extends StatefulWidget {
     required this.onRefreshWeather,
     required this.onOpenCityPicker,
     required this.onToggleTheme,
-    required this.onOpenProfileEdit,
+    required this.onOpenSettings,
     required this.onNavigateTab,
+    required this.onOpenDreamSearch,
   });
 
   final UserProfile profile;
@@ -38,8 +39,9 @@ class HomeScreen extends StatefulWidget {
   final Future<void> Function() onRefreshWeather;
   final Future<void> Function() onOpenCityPicker;
   final VoidCallback onToggleTheme;
-  final VoidCallback onOpenProfileEdit;
+  final VoidCallback onOpenSettings;
   final ValueChanged<int> onNavigateTab;
+  final VoidCallback onOpenDreamSearch;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -197,9 +199,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               IconButton(
-                onPressed: widget.onOpenProfileEdit,
-                tooltip: 'မြို့ / နေ့နံ ပြင်ဆင်မည်',
-                icon: const Icon(Icons.tune_rounded, size: 20),
+                onPressed: widget.onOpenSettings,
+                tooltip: 'ဆက်တင်များ',
+                icon: const Icon(Icons.settings_outlined, size: 21),
               ),
             ],
           ),
@@ -558,7 +560,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // Quick Dream Search Bar
           Card(
             child: InkWell(
-              onTap: () => widget.onNavigateTab(3),
+              onTap: widget.onOpenDreamSearch,
               borderRadius: BorderRadius.circular(18),
               child: Padding(
                 padding:

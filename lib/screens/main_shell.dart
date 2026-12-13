@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/user_profile.dart';
 import '../models/weather_data.dart';
+import '../services/dream_service.dart';
 import '../services/holiday_service.dart';
 import '../services/horoscope_service.dart';
-import '../services/starter_data_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/city_picker_sheet.dart';
 import 'calendar_screen.dart';
 import 'dreams_screen.dart';
 import 'home_screen.dart';
 import 'horoscope_screen.dart';
-import 'onboarding_screen.dart';
+import 'settings_screen.dart';
 
 /// Main 4-tab shell: ယနေ့ | ပြက္ခဒိန် | ဟောစာတမ်း | အိမ်မက်
 class MainShell extends StatefulWidget {
@@ -19,23 +19,31 @@ class MainShell extends StatefulWidget {
     required this.profile,
     required this.holidayService,
     required this.horoscopeService,
-    required this.starterData,
+    required this.dreamService,
     required this.weather,
     required this.weatherLoading,
     required this.weatherOfflineFallback,
     required this.onRefreshWeather,
     required this.onUpdateProfile,
+    required this.onRequestNotificationPermission,
+    this.externalTabIndex,
+    this.externalTabToken = 0,
   });
 
   final UserProfile profile;
   final HolidayService holidayService;
   final HoroscopeService horoscopeService;
-  final StarterDataService starterData;
+  final DreamService dreamService;
   final WeatherReport? weather;
   final bool weatherLoading;
   final bool weatherOfflineFallback;
   final Future<void> Function() onRefreshWeather;
   final ValueChanged<UserProfile> onUpdateProfile;
+  final Future<void> Function() onRequestNotificationPermission;
+
+  /// Optional tab index pushed by notification tap deep-linking.
+  final int? externalTabIndex;
+  final int externalTabToken;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -43,17 +51,34 @@ class MainShell extends StatefulWidget {
 
 class _MainShellState extends State<MainShell> {
   int _tabIndex = 0;
+  int _dreamFocusToken = 0;
 
-  void _openProfileEditor() {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.externalTabIndex != null) {
+      _tabIndex = widget.externalTabIndex!;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant MainShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.externalTabToken != oldWidget.externalTabToken &&
+        widget.externalTabIndex != null) {
+      setState(() => _tabIndex = widget.externalTabIndex!);
+    }
+  }
+
+  void _openSettings() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => OnboardingScreen(
-          initialProfile: widget.profile,
-          isEditing: true,
-          onComplete: (updated) {
-            widget.onUpdateProfile(updated);
-            Navigator.of(context).pop();
-          },
+        builder: (context) => SettingsScreen(
+          profile: widget.profile,
+          holidayService: widget.holidayService,
+          onUpdateProfile: widget.onUpdateProfile,
+          onRequestNotificationPermission:
+              widget.onRequestNotificationPermission,
         ),
       ),
     );
@@ -67,6 +92,13 @@ class _MainShellState extends State<MainShell> {
     if (picked != null) {
       widget.onUpdateProfile(widget.profile.copyWith(city: picked));
     }
+  }
+
+  void _openDreamSearch() {
+    setState(() {
+      _tabIndex = 3;
+      _dreamFocusToken++;
+    });
   }
 
   @override
@@ -85,10 +117,13 @@ class _MainShellState extends State<MainShell> {
         onRefreshWeather: widget.onRefreshWeather,
         onOpenCityPicker: _openCityPicker,
         onToggleTheme: () => widget.onUpdateProfile(
-          widget.profile.copyWith(isDarkMode: !widget.profile.isDarkMode),
+          widget.profile.copyWith(
+            themeMode: isDark ? AppThemeMode.light : AppThemeMode.dark,
+          ),
         ),
-        onOpenProfileEdit: _openProfileEditor,
+        onOpenSettings: _openSettings,
         onNavigateTab: (index) => setState(() => _tabIndex = index),
+        onOpenDreamSearch: _openDreamSearch,
       ),
       CalendarScreen(
         profile: widget.profile,
@@ -102,7 +137,8 @@ class _MainShellState extends State<MainShell> {
         horoscopeService: widget.horoscopeService,
       ),
       DreamsScreen(
-        starterData: widget.starterData,
+        dreamService: widget.dreamService,
+        focusRequestToken: _dreamFocusToken,
       ),
     ];
 

@@ -205,39 +205,76 @@ class CityPreset {
   }
 }
 
+/// App theme preference supporting System, Light, and Dark modes.
+enum AppThemeMode {
+  system('system'),
+  light('light'),
+  dark('dark');
+
+  const AppThemeMode(this.id);
+  final String id;
+
+  static AppThemeMode fromId(String? id) {
+    return AppThemeMode.values.firstWhere(
+      (m) => m.id == id,
+      orElse: () => AppThemeMode.system,
+    );
+  }
+}
+
 /// Persisted user preferences (login-free, 100% local).
 class UserProfile {
   const UserProfile({
     required this.onboardingCompleted,
     required this.sign,
     required this.city,
-    required this.isDarkMode,
     required this.showLocalHolidays,
+    this.themeMode = AppThemeMode.light,
     this.birthDate,
+    this.dailyHoroscopeReminder = true,
+    this.morningReminderHour = 7,
+    this.morningReminderMinute = 0,
+    this.sabbathEveReminder = true,
   });
 
   final bool onboardingCompleted;
   final DateTime? birthDate;
   final MyanmarSign sign;
   final CityPreset city;
-  final bool isDarkMode;
+  final AppThemeMode themeMode;
   final bool showLocalHolidays;
+  final bool dailyHoroscopeReminder;
+  final int morningReminderHour;
+  final int morningReminderMinute;
+  final bool sabbathEveReminder;
+
+  bool get isDarkMode => themeMode == AppThemeMode.dark;
 
   UserProfile copyWith({
     bool? onboardingCompleted,
     DateTime? birthDate,
     MyanmarSign? sign,
     CityPreset? city,
-    bool? isDarkMode,
+    AppThemeMode? themeMode,
     bool? showLocalHolidays,
+    bool? dailyHoroscopeReminder,
+    int? morningReminderHour,
+    int? morningReminderMinute,
+    bool? sabbathEveReminder,
   }) {
     return UserProfile(
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
       birthDate: birthDate ?? this.birthDate,
       sign: sign ?? this.sign,
       city: city ?? this.city,
-      isDarkMode: isDarkMode ?? this.isDarkMode,
+      themeMode: themeMode ?? this.themeMode,
       showLocalHolidays: showLocalHolidays ?? this.showLocalHolidays,
+      dailyHoroscopeReminder:
+          dailyHoroscopeReminder ?? this.dailyHoroscopeReminder,
+      morningReminderHour: morningReminderHour ?? this.morningReminderHour,
+      morningReminderMinute:
+          morningReminderMinute ?? this.morningReminderMinute,
+      sabbathEveReminder: sabbathEveReminder ?? this.sabbathEveReminder,
     );
   }
 }
