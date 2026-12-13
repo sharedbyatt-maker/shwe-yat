@@ -212,8 +212,11 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          AdaptiveBannerAdWidget(
-            enabled: widget.adsReady && widget.adService.canRequestAds,
+          ListenableBuilder(
+            listenable: widget.adService,
+            builder: (context, _) => AdaptiveBannerAdWidget(
+              enabled: widget.adsReady && widget.adService.canRequestAds,
+            ),
           ),
           Container(
             decoration: BoxDecoration(

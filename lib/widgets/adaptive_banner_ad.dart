@@ -30,7 +30,14 @@ class _AdaptiveBannerAdWidgetState extends State<AdaptiveBannerAdWidget> {
   @override
   void didUpdateWidget(covariant AdaptiveBannerAdWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.enabled && !oldWidget.enabled) {
+    if (oldWidget.enabled && !widget.enabled) {
+      _bannerAd?.dispose();
+      _bannerAd = null;
+      _loadedWidth = null;
+      if (_isLoaded) {
+        setState(() => _isLoaded = false);
+      }
+    } else if (widget.enabled && !oldWidget.enabled) {
       _loadBannerIfNeeded();
     }
   }

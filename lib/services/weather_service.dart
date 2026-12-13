@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_profile.dart';
@@ -33,6 +34,8 @@ class WeatherService {
   }
 
   /// Fetches live 7-day + current weather from MET Norway and updates cache.
+  /// - Strictly respects MET Norway's HTTP `Expires` header (never sends a
+  ///   network request before `expiresAt`, even on manual refresh).
   /// - Returns cached data immediately if age < 30 minutes (unless [forceRefresh] is true).
   /// - Deduplicates concurrent in-flight requests for the same city.
   /// - Falls back gracefully to cached weather if offline or request fails.
@@ -41,10 +44,19 @@ class WeatherService {
     bool forceRefresh = false,
     DateTime? now,
   }) async {
-    if (!forceRefresh) {
-      final cached = await loadCachedWeather(city);
-      if (cached != null) {
-        final current = now ?? DateTime.now();
+    final current = now ?? DateTime.now();
+    final cached = await loadCachedWeather(city);
+    if (cached != null) {
+      // Strictly respect MET Norway Expires header even on manual refresh.
+      if (cached.expiresAt != null &&
+          current.toUtc().isBefore(cached.expiresAt!.toUtc())) {
+        return WeatherFetchResult(
+          report: cached,
+          fromCache: true,
+          isOfflineFallback: false,
+        );
+      }
+      if (!forceRefresh) {
         final age = current.difference(cached.fetchedAt);
         if (!age.isNegative && age < cacheTtl) {
           return WeatherFetchResult(
@@ -64,6 +76,16 @@ class WeatherService {
     });
     _inFlight[city.id] = future;
     return future;
+  }
+
+  static DateTime? _parseExpiresHeader(Map<String, String> headers) {
+    final raw = headers['expires'] ?? headers['Expires'];
+    if (raw == null || raw.trim().isEmpty) return null;
+    try {
+      return HttpDate.parse(raw.trim()).toUtc();
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<WeatherFetchResult> _performFetch(CityPreset city) async {
@@ -90,7 +112,12 @@ class WeatherService {
       }
 
       final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-      final report = _parseMetNorwayResponse(city.id, decoded);
+      final expiresAt = _parseExpiresHeader(response.headers);
+      final report = _parseMetNorwayResponse(
+        city,
+        decoded,
+        expiresAt: expiresAt,
+      );
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_cacheKey(city.id), jsonEncode(report.toJson()));
@@ -110,32 +137,22 @@ class WeatherService {
     }
   }
 
-  static int _rainProbabilityFromAmount(double amountMm, String? symbol) {
-    final s = (symbol ?? '').toLowerCase();
-    if (amountMm >= 3.0 || s.contains('heavyrain') || s.contains('thunder')) {
-      return 85;
-    }
-    if (amountMm >= 0.8 || s.contains('rain')) {
-      return 65;
-    }
-    if (amountMm > 0.0 || s.contains('lightrain') || s.contains('sleet')) {
-      return 35;
-    }
-    if (s.contains('cloudy')) return 15;
-    return 5;
-  }
-
   WeatherReport _parseMetNorwayResponse(
-    String cityId,
-    Map<String, dynamic> json,
-  ) {
+    CityPreset city,
+    Map<String, dynamic> json, {
+    DateTime? expiresAt,
+  }) {
     final properties = json['properties'] as Map<String, dynamic>? ?? const {};
     final timeseries =
         properties['timeseries'] as List<dynamic>? ?? const <dynamic>[];
 
+    final cityOffset = city.utcOffsetMinutes != null
+        ? Duration(minutes: city.utcOffsetMinutes!)
+        : DateTime.now().timeZoneOffset;
+
     double currentTemp = 0.0;
     int currentCode = 2;
-    int currentRain = 5;
+    double currentPrecipMm = 0.0;
 
     final dailyBuckets = <String, _DailyAccumulator>{};
 
@@ -145,7 +162,7 @@ class WeatherService {
       final utcTime =
           timeStr != null ? DateTime.tryParse(timeStr)?.toUtc() : null;
       if (utcTime == null) continue;
-      final localTime = utcTime.toLocal();
+      final cityLocal = utcTime.add(cityOffset);
 
       final data = item['data'] as Map<String, dynamic>? ?? const {};
       final instant = data['instant'] as Map<String, dynamic>? ?? const {};
@@ -175,26 +192,25 @@ class WeatherService {
               0.0;
 
       final wmoCode = WmoWeatherInfo.wmoCodeFromMetNorwaySymbol(symbol);
-      final rainProb = _rainProbabilityFromAmount(precipAmount, symbol);
 
       if (i == 0) {
         currentTemp = temp ?? 0.0;
         currentCode = wmoCode;
-        currentRain = rainProb;
+        currentPrecipMm = precipAmount;
       }
 
       final dayKey =
-          '${localTime.year.toString().padLeft(4, '0')}-${localTime.month.toString().padLeft(2, '0')}-${localTime.day.toString().padLeft(2, '0')}';
+          '${cityLocal.year.toString().padLeft(4, '0')}-${cityLocal.month.toString().padLeft(2, '0')}-${cityLocal.day.toString().padLeft(2, '0')}';
       final bucket = dailyBuckets.putIfAbsent(
         dayKey,
         () => _DailyAccumulator(
-          date: DateTime(localTime.year, localTime.month, localTime.day),
+          date: DateTime(cityLocal.year, cityLocal.month, cityLocal.day),
         ),
       );
       if (temp != null) {
         bucket.addTemp(temp);
       }
-      bucket.addWeather(wmoCode, rainProb, hour: localTime.hour);
+      bucket.addWeather(wmoCode, precipAmount, hour: cityLocal.hour);
     }
 
     final sortedKeys = dailyBuckets.keys.toList()..sort();
@@ -205,18 +221,19 @@ class WeatherService {
         weatherCode: b.representativeCode,
         tempMax: b.maxTemp ?? currentTemp,
         tempMin: b.minTemp ?? currentTemp,
-        precipitationProbability: b.maxRainProb,
+        precipitationMm: b.maxPrecipMm,
       );
     }).toList();
 
     return WeatherReport(
-      cityId: cityId,
+      cityId: city.id,
       currentTemp: currentTemp,
       weatherCode: currentCode,
-      precipitationProbability: currentRain,
+      precipitationMm: currentPrecipMm,
       daily: forecast,
       fetchedAt: DateTime.now(),
-      utcOffsetSeconds: DateTime.now().timeZoneOffset.inSeconds,
+      utcOffsetSeconds: cityOffset.inSeconds,
+      expiresAt: expiresAt,
     );
   }
 }
@@ -227,7 +244,7 @@ class _DailyAccumulator {
   final DateTime date;
   double? minTemp;
   double? maxTemp;
-  int maxRainProb = 0;
+  double maxPrecipMm = 0.0;
   int representativeCode = 2;
   int _bestHourDiff = 99;
 
@@ -236,8 +253,8 @@ class _DailyAccumulator {
     if (maxTemp == null || t > maxTemp!) maxTemp = t;
   }
 
-  void addWeather(int wmoCode, int rainProb, {required int hour}) {
-    if (rainProb > maxRainProb) maxRainProb = rainProb;
+  void addWeather(int wmoCode, double precipMm, {required int hour}) {
+    if (precipMm > maxPrecipMm) maxPrecipMm = precipMm;
     final diffFromNoon = (hour - 12).abs();
     if (diffFromNoon < _bestHourDiff) {
       _bestHourDiff = diffFromNoon;

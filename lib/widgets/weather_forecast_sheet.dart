@@ -294,9 +294,15 @@ class WeatherForecastSheet extends StatelessWidget {
                               children: [
                                 Icon(info.icon, size: 18, color: accentColor),
                                 const SizedBox(width: 6),
-                                Text(
-                                  '${day.precipitationProbability}%',
-                                  style: theme.textTheme.bodySmall,
+                                Flexible(
+                                  child: Text(
+                                    day.precipitationMm > 0
+                                        ? 'မိုးရေချိန် ${day.precipitationMm.toStringAsFixed(1)} mm'
+                                        : info.labelMm,
+                                    style: theme.textTheme.bodySmall,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               ],
                             ),
@@ -324,6 +330,16 @@ class WeatherForecastSheet extends StatelessWidget {
                   },
                 ),
               ),
+            const SizedBox(height: 12),
+            Center(
+              child: Text(
+                'Weather data © MET Norway (CC BY 4.0)',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontSize: 10.5,
+                  color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+                ),
+              ),
+            ),
           ],
         ),
       ),

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../config/ad_config.dart';
@@ -11,7 +12,7 @@ enum RewardedAdOutcome {
 
 /// Manages UMP consent (worldwide UK/EU compliance), MobileAds initialization,
 /// frequency-capped Interstitial ads, and Rewarded ads for daily Yadaya unlock.
-class AdService {
+class AdService extends ChangeNotifier {
   static const String _yadayaUnlockedDateKey = 'yadaya_unlocked_date_v1';
   static const String _interstitialCountDateKey = 'interstitial_count_date_v1';
   static const String _interstitialCountKey = 'interstitial_count_v1';
@@ -176,7 +177,17 @@ class AdService {
         const Duration(seconds: 30),
         onTimeout: () {},
       );
-      _canRequestAds = await ConsentInformation.instance.canRequestAds();
+      final updated = await ConsentInformation.instance.canRequestAds();
+      if (updated != _canRequestAds) {
+        _canRequestAds = updated;
+        if (!_canRequestAds) {
+          _interstitialAd?.dispose();
+          _rewardedAd?.dispose();
+          _interstitialAd = null;
+          _rewardedAd = null;
+        }
+        notifyListeners();
+      }
     } catch (_) {
       // Ignore form errors when offline.
     }
@@ -370,10 +381,12 @@ class AdService {
     return resultCompleter.future;
   }
 
+  @override
   void dispose() {
     _interstitialAd?.dispose();
     _rewardedAd?.dispose();
     _interstitialAd = null;
     _rewardedAd = null;
+    super.dispose();
   }
 }

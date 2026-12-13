@@ -72,11 +72,32 @@ void main() {
         },
       });
 
+      final futureExpires = DateTime.now()
+          .toUtc()
+          .add(const Duration(hours: 2));
+      const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      ];
+      final expiresHeader =
+          '${weekdays[futureExpires.weekday - 1]}, '
+          '${futureExpires.day.toString().padLeft(2, '0')} '
+          '${months[futureExpires.month - 1]} '
+          '${futureExpires.year} '
+          '${futureExpires.hour.toString().padLeft(2, '0')}:'
+          '${futureExpires.minute.toString().padLeft(2, '0')}:'
+          '${futureExpires.second.toString().padLeft(2, '0')} GMT';
+
       final onlineService = WeatherService(
         client: MockClient((req) async {
           networkCalls++;
           capturedUserAgent = req.headers['User-Agent'];
-          return http.Response(samplePayload, 200);
+          return http.Response(
+            samplePayload,
+            200,
+            headers: <String, String>{'expires': expiresHeader},
+          );
         }),
       );
 
@@ -85,11 +106,16 @@ void main() {
       expect(liveResult.fromCache, isFalse);
       expect(networkCalls, 1);
       expect(liveResult.report?.roundedTemp, 31);
+      expect(liveResult.report?.utcOffsetSeconds, 420 * 60);
+      expect(liveResult.report?.daily.last.precipitationMm, 2.5);
 
-      // Within 30-minute TTL -> served from cache without hitting network
-      final ttlResult = await onlineService.fetchWeather(bkk);
-      expect(ttlResult.fromCache, isTrue);
-      expect(ttlResult.isOfflineFallback, isFalse);
+      // Within MET Norway Expires window -> served from cache even on forceRefresh
+      final expiresResult = await onlineService.fetchWeather(
+        bkk,
+        forceRefresh: true,
+      );
+      expect(expiresResult.fromCache, isTrue);
+      expect(expiresResult.isOfflineFallback, isFalse);
       expect(networkCalls, 1);
 
       // Past forecast days are dropped relative to city local date
@@ -98,13 +124,14 @@ void main() {
       expect(upcoming.length, 2);
       expect(upcoming.first.dateOnly, DateTime(2026, 12, 13));
 
-      // Force refresh when offline -> gracefully falls back to cache
+      // After Expires window when offline -> gracefully falls back to cache
       final offlineService = WeatherService(
         client: MockClient((_) async => throw Exception('No network')),
       );
       final offlineResult = await offlineService.fetchWeather(
         bkk,
         forceRefresh: true,
+        now: futureExpires.add(const Duration(minutes: 5)),
       );
       expect(offlineResult.fromCache, isTrue);
       expect(offlineResult.isOfflineFallback, isTrue);

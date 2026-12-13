@@ -89,14 +89,14 @@ class DailyForecast {
     required this.weatherCode,
     required this.tempMax,
     required this.tempMin,
-    required this.precipitationProbability,
+    this.precipitationMm = 0.0,
   });
 
   final DateTime date;
   final int weatherCode;
   final double tempMax;
   final double tempMin;
-  final int precipitationProbability;
+  final double precipitationMm;
 
   WmoWeatherInfo get info => WmoWeatherInfo.fromCode(weatherCode);
 
@@ -107,7 +107,7 @@ class DailyForecast {
         'weatherCode': weatherCode,
         'tempMax': tempMax,
         'tempMin': tempMin,
-        'precipitationProbability': precipitationProbability,
+        'precipitationMm': precipitationMm,
       };
 
   static DailyForecast fromJson(Map<String, dynamic> json) {
@@ -116,8 +116,7 @@ class DailyForecast {
       weatherCode: (json['weatherCode'] as num?)?.toInt() ?? 0,
       tempMax: (json['tempMax'] as num?)?.toDouble() ?? 0,
       tempMin: (json['tempMin'] as num?)?.toDouble() ?? 0,
-      precipitationProbability:
-          (json['precipitationProbability'] as num?)?.toInt() ?? 0,
+      precipitationMm: (json['precipitationMm'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }
@@ -127,21 +126,26 @@ class WeatherReport {
     required this.cityId,
     required this.currentTemp,
     required this.weatherCode,
-    required this.precipitationProbability,
+    this.precipitationMm = 0.0,
     required this.daily,
     required this.fetchedAt,
     this.utcOffsetSeconds,
+    this.expiresAt,
   });
 
   final String cityId;
   final double currentTemp;
   final int weatherCode;
-  final int precipitationProbability;
+  final double precipitationMm;
   final List<DailyForecast> daily;
   final DateTime fetchedAt;
 
-  /// City timezone offset in seconds returned by Open-Meteo `timezone=auto`.
+  /// City timezone offset in seconds used for local-day grouping.
   final int? utcOffsetSeconds;
+
+  /// HTTP `Expires` timestamp returned by MET Norway. No network request should
+  /// be made before this time.
+  final DateTime? expiresAt;
 
   WmoWeatherInfo get currentInfo => WmoWeatherInfo.fromCode(weatherCode);
   int get roundedTemp => currentTemp.round();
@@ -185,10 +189,11 @@ class WeatherReport {
         'cityId': cityId,
         'currentTemp': currentTemp,
         'weatherCode': weatherCode,
-        'precipitationProbability': precipitationProbability,
+        'precipitationMm': precipitationMm,
         'daily': daily.map((d) => d.toJson()).toList(),
         'fetchedAt': fetchedAt.toIso8601String(),
         if (utcOffsetSeconds != null) 'utcOffsetSeconds': utcOffsetSeconds,
+        if (expiresAt != null) 'expiresAt': expiresAt!.toUtc().toIso8601String(),
       };
 
   static WeatherReport fromJson(Map<String, dynamic> json) {
@@ -197,14 +202,16 @@ class WeatherReport {
       cityId: json['cityId']?.toString() ?? '',
       currentTemp: (json['currentTemp'] as num?)?.toDouble() ?? 0,
       weatherCode: (json['weatherCode'] as num?)?.toInt() ?? 0,
-      precipitationProbability:
-          (json['precipitationProbability'] as num?)?.toInt() ?? 0,
+      precipitationMm: (json['precipitationMm'] as num?)?.toDouble() ?? 0.0,
       daily: dailyRaw
           .map((e) => DailyForecast.fromJson(e as Map<String, dynamic>))
           .toList(),
       fetchedAt: DateTime.tryParse(json['fetchedAt']?.toString() ?? '') ??
           DateTime.now(),
       utcOffsetSeconds: (json['utcOffsetSeconds'] as num?)?.toInt(),
+      expiresAt: json['expiresAt'] != null
+          ? DateTime.tryParse(json['expiresAt'].toString())
+          : null,
     );
   }
 }

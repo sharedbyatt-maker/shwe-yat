@@ -3,15 +3,148 @@ import 'package:http/http.dart' as http;
 import '../models/user_profile.dart';
 import 'weather_service.dart';
 
-/// Worldwide city search via Photon (commercial-safe, free, zero API keys).
+/// Offline-first worldwide city search: matches built-in Myanmar & diaspora
+/// cities offline first, and only queries Photon (commercial-safe, free, zero
+/// API keys) when no offline match is found.
 class GeocodingService {
   GeocodingService({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
 
+  static const List<CityPreset> _extraOfflineCities = <CityPreset>[
+    CityPreset(
+      id: 'npt',
+      nameMm: 'နေပြည်တော်',
+      nameEn: 'Naypyidaw',
+      countryCode: 'MM',
+      countryNameMm: 'မြန်မာ',
+      latitude: 19.7633,
+      longitude: 96.0785,
+      utcOffsetMinutes: 390,
+    ),
+    CityPreset(
+      id: 'mlm',
+      nameMm: 'မော်လမြိုင်',
+      nameEn: 'Mawlamyine',
+      countryCode: 'MM',
+      countryNameMm: 'မြန်မာ',
+      latitude: 16.4905,
+      longitude: 97.6283,
+      utcOffsetMinutes: 390,
+    ),
+    CityPreset(
+      id: 'tgi',
+      nameMm: 'တောင်ကြီး',
+      nameEn: 'Taunggyi',
+      countryCode: 'MM',
+      countryNameMm: 'မြန်မာ',
+      latitude: 20.7892,
+      longitude: 97.0378,
+      utcOffsetMinutes: 390,
+    ),
+    CityPreset(
+      id: 'bgo',
+      nameMm: 'ပဲခူး',
+      nameEn: 'Bago',
+      countryCode: 'MM',
+      countryNameMm: 'မြန်မာ',
+      latitude: 17.3352,
+      longitude: 96.4814,
+      utcOffsetMinutes: 390,
+    ),
+    CityPreset(
+      id: 'mkn',
+      nameMm: 'မြစ်ကြီးနား',
+      nameEn: 'Myitkyina',
+      countryCode: 'MM',
+      countryNameMm: 'မြန်မာ',
+      latitude: 25.3833,
+      longitude: 97.4000,
+      utcOffsetMinutes: 390,
+    ),
+    CityPreset(
+      id: 'cnx',
+      nameMm: 'ချင်းမိုင်',
+      nameEn: 'Chiang Mai',
+      countryCode: 'TH',
+      countryNameMm: 'ထိုင်း',
+      latitude: 18.7883,
+      longitude: 98.9853,
+      utcOffsetMinutes: 420,
+    ),
+    CityPreset(
+      id: 'mst',
+      nameMm: 'မဲဆောက်',
+      nameEn: 'Mae Sot',
+      countryCode: 'TH',
+      countryNameMm: 'ထိုင်း',
+      latitude: 16.7167,
+      longitude: 98.5667,
+      utcOffsetMinutes: 420,
+    ),
+    CityPreset(
+      id: 'pen',
+      nameMm: 'ပီနန်',
+      nameEn: 'Penang',
+      countryCode: 'MY',
+      countryNameMm: 'မလေးရှား',
+      latitude: 5.4164,
+      longitude: 100.3327,
+      utcOffsetMinutes: 480,
+    ),
+    CityPreset(
+      id: 'osa',
+      nameMm: 'အိုဆာကာ',
+      nameEn: 'Osaka',
+      countryCode: 'JP',
+      countryNameMm: 'ဂျပန်',
+      latitude: 34.6937,
+      longitude: 135.5023,
+      utcOffsetMinutes: 540,
+    ),
+    CityPreset(
+      id: 'syd',
+      nameMm: 'ဆစ်ဒနီ',
+      nameEn: 'Sydney',
+      countryCode: 'AU',
+      countryNameMm: 'ဩစတြေးလျ',
+      latitude: -33.8688,
+      longitude: 151.2093,
+      utcOffsetMinutes: 600,
+    ),
+    CityPreset(
+      id: 'dxb',
+      nameMm: 'ဒူဘိုင်း',
+      nameEn: 'Dubai',
+      countryCode: 'AE',
+      countryNameMm: 'ယူအေအီး',
+      latitude: 25.2048,
+      longitude: 55.2708,
+      utcOffsetMinutes: 240,
+    ),
+  ];
+
+  static List<CityPreset> _searchOffline(String query) {
+    final q = query.toLowerCase();
+    final all = <CityPreset>[...CityPreset.presets, ..._extraOfflineCities];
+    return all.where((c) {
+      return c.nameEn.toLowerCase().contains(q) ||
+          c.nameMm.toLowerCase().contains(q) ||
+          c.countryNameMm.toLowerCase().contains(q);
+    }).toList();
+  }
+
   Future<List<CityPreset>> searchCities(String query) async {
     final trimmed = query.trim();
     if (trimmed.length < 2) return const [];
+
+    // 1. Offline-first search across curated Myanmar & diaspora cities.
+    final offlineMatches = _searchOffline(trimmed);
+    if (offlineMatches.isNotEmpty) {
+      return offlineMatches;
+    }
+
+    // 2. Fall back to Photon only when no offline city matches.
 
     final uri = Uri.https(
       'photon.komoot.io',

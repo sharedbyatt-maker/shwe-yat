@@ -655,7 +655,9 @@ class _WeatherStripCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     if (weather != null) ...[
                       Text(
-                        '${info!.labelMm} • မိုးရွာနိုင်ခြေ ${weather!.precipitationProbability}%',
+                        weather!.precipitationMm > 0
+                            ? '${info!.labelMm} • မိုးရေချိန် ${weather!.precipitationMm.toStringAsFixed(1)} mm'
+                            : info!.labelMm,
                         style: theme.textTheme.bodySmall,
                         overflow: TextOverflow.ellipsis,
                       ),

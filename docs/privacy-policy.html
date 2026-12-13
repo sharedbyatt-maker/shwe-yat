@@ -114,7 +114,7 @@
       <h2>2. Third-Party Public Data APIs</h2>
       <p>To provide live weather, city search, and regional earthquake information without requiring an account, the app makes direct HTTPS requests to:</p>
       <ul>
-        <li><strong>MET Norway Locationforecast 2.0 (api.met.no):</strong> Receives only the latitude and longitude of your selected city to return weather forecasts.</li>
+        <li><strong>MET Norway Locationforecast 2.0 (api.met.no):</strong> Receives only the latitude and longitude of your selected city to return weather forecasts. Direct weather requests to MET Norway may log standard HTTP metadata (such as IP address and requested coordinates) per MET Norway's terms of service.</li>
         <li><strong>Photon Geocoding (photon.komoot.io):</strong> Receives only the city name text you type when searching for a city.</li>
         <li><strong>USGS Earthquake API (earthquake.usgs.gov):</strong> Fetches public earthquake records for the Myanmar region (no personal data sent).</li>
       </ul>

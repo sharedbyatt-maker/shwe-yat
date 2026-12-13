@@ -50,7 +50,7 @@ enum MyanmarSign {
 }
 
 /// City model supporting both quick presets and any worldwide city via
-/// Open-Meteo Geocoding API.
+/// offline presets + Photon Geocoding API.
 class CityPreset {
   const CityPreset({
     required this.id,
@@ -61,6 +61,7 @@ class CityPreset {
     required this.latitude,
     required this.longitude,
     this.admin1,
+    this.utcOffsetMinutes,
   });
 
   final String id;
@@ -71,6 +72,7 @@ class CityPreset {
   final double latitude;
   final double longitude;
   final String? admin1;
+  final int? utcOffsetMinutes;
 
   bool get isMyanmar => countryCode.toUpperCase() == 'MM';
 
@@ -83,6 +85,7 @@ class CityPreset {
         'latitude': latitude,
         'longitude': longitude,
         if (admin1 != null) 'admin1': admin1,
+        if (utcOffsetMinutes != null) 'utcOffsetMinutes': utcOffsetMinutes,
       };
 
   static CityPreset fromJson(Map<String, dynamic> json) {
@@ -96,6 +99,7 @@ class CityPreset {
       latitude: (json['latitude'] as num?)?.toDouble() ?? 16.8661,
       longitude: (json['longitude'] as num?)?.toDouble() ?? 96.1951,
       admin1: json['admin1']?.toString(),
+      utcOffsetMinutes: (json['utcOffsetMinutes'] as num?)?.toInt(),
     );
   }
 
@@ -131,6 +135,7 @@ class CityPreset {
       countryNameMm: 'မြန်မာ',
       latitude: 16.8661,
       longitude: 96.1951,
+      utcOffsetMinutes: 390,
     ),
     CityPreset(
       id: 'mdy',
@@ -140,6 +145,7 @@ class CityPreset {
       countryNameMm: 'မြန်မာ',
       latitude: 21.9588,
       longitude: 96.0891,
+      utcOffsetMinutes: 390,
     ),
     CityPreset(
       id: 'bkk',
@@ -149,6 +155,7 @@ class CityPreset {
       countryNameMm: 'ထိုင်း',
       latitude: 13.7563,
       longitude: 100.5018,
+      utcOffsetMinutes: 420,
     ),
     CityPreset(
       id: 'sgp',
@@ -158,6 +165,7 @@ class CityPreset {
       countryNameMm: 'စင်ကာပူ',
       latitude: 1.3521,
       longitude: 103.8198,
+      utcOffsetMinutes: 480,
     ),
     CityPreset(
       id: 'kul',
@@ -167,6 +175,7 @@ class CityPreset {
       countryNameMm: 'မလေးရှား',
       latitude: 3.1390,
       longitude: 101.6869,
+      utcOffsetMinutes: 480,
     ),
     CityPreset(
       id: 'tyo',
@@ -176,6 +185,7 @@ class CityPreset {
       countryNameMm: 'ဂျပန်',
       latitude: 35.6762,
       longitude: 139.6503,
+      utcOffsetMinutes: 540,
     ),
     CityPreset(
       id: 'sel',
@@ -185,6 +195,7 @@ class CityPreset {
       countryNameMm: 'ကိုရီးယား',
       latitude: 37.5665,
       longitude: 126.9780,
+      utcOffsetMinutes: 540,
     ),
     CityPreset(
       id: 'lon',
@@ -194,6 +205,7 @@ class CityPreset {
       countryNameMm: 'ယူကေ',
       latitude: 51.5072,
       longitude: -0.1276,
+      utcOffsetMinutes: 0,
     ),
   ];
 
