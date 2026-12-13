@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
 import '../core/myanmar_calendar/myanmar_date.dart';
+import '../models/earthquake_event.dart';
 import '../models/user_profile.dart';
 import '../models/weather_data.dart';
 import '../services/analytics_service.dart';
@@ -25,8 +26,10 @@ class HomeScreen extends StatefulWidget {
     required this.weather,
     required this.weatherLoading,
     required this.weatherOfflineFallback,
+    required this.earthquakeSnapshot,
     required this.onRefreshWeather,
     required this.onOpenCityPicker,
+    required this.onOpenEarthquakeFeed,
     required this.onToggleTheme,
     required this.onOpenSettings,
     required this.onNavigateTab,
@@ -39,8 +42,10 @@ class HomeScreen extends StatefulWidget {
   final WeatherReport? weather;
   final bool weatherLoading;
   final bool weatherOfflineFallback;
+  final EarthquakeFeedSnapshot? earthquakeSnapshot;
   final Future<void> Function() onRefreshWeather;
   final Future<void> Function() onOpenCityPicker;
+  final VoidCallback onOpenEarthquakeFeed;
   final VoidCallback onToggleTheme;
   final VoidCallback onOpenSettings;
   final ValueChanged<int> onNavigateTab;
@@ -423,6 +428,14 @@ class _HomeScreenState extends State<HomeScreen> {
             onTapRetry: widget.onRefreshWeather,
           ),
 
+          const SizedBox(height: 12),
+
+          // Myanmar Region Earthquake Alert Banner / Calm Strip
+          _EarthquakeEntryCard(
+            snapshot: widget.earthquakeSnapshot,
+            onTap: widget.onOpenEarthquakeFeed,
+          ),
+
           const SizedBox(height: 14),
 
           // Daily Horoscope Summary Card
@@ -771,6 +784,139 @@ class _WeatherStripCard extends StatelessWidget {
                   tooltip: 'ပြန်လည်စစ်ဆေးမည်',
                   icon: Icon(Icons.refresh_rounded, color: accentColor),
                 ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EarthquakeEntryCard extends StatelessWidget {
+  const _EarthquakeEntryCard({
+    required this.snapshot,
+    required this.onTap,
+  });
+
+  final EarthquakeFeedSnapshot? snapshot;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    final alert = snapshot?.latestSignificantAlert();
+    final latest = snapshot?.latest;
+
+    if (alert != null) {
+      final isSevere = alert.magnitude >= 5.0;
+      final accent =
+          isSevere ? const Color(0xFFDC2626) : const Color(0xFFD97706);
+      final bg = isDark
+          ? accent.withValues(alpha: 0.16)
+          : accent.withValues(alpha: 0.10);
+      final nearest = alert.nearestMyanmarCity;
+
+      return Material(
+        color: bg,
+        borderRadius: BorderRadius.circular(18),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(18),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: accent.withValues(alpha: 0.65)),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: accent,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    alert.magnitude.toStringAsFixed(1),
+                    style: const TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'ငလျင်သတိပေးချက် • ${nearest.cityNameMm}အနီး',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: isDark ? Colors.white : accent,
+                        ),
+                      ),
+                      Text(
+                        'M ${alert.magnitude.toStringAsFixed(1)} • ${alert.relativeTimeMm()}',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_right_rounded, color: accent),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    // Calm compact strip when no M >= 4.5 quake occurred in the last 48 hours
+    final accentColor =
+        isDark ? ShweYatColors.goldMuted : ShweYatColors.tealDeep;
+    final subtitle = latest != null
+        ? 'နောက်ဆုံး: M ${latest.magnitude.toStringAsFixed(1)} • ${latest.nearestMyanmarCity.cityNameMm}အနီး (${latest.relativeTimeMm()})'
+        : 'USGS မြန်မာပြည်အနီး ငလျင်မှတ်တမ်း ကြည့်ရန်';
+
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          child: Row(
+            children: [
+              Icon(Icons.waves_rounded, size: 19, color: accentColor),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ငလျင်သတင်း • မြန်မာပြည်အနီး',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                size: 18,
+                color: theme.textTheme.bodySmall?.color,
+              ),
             ],
           ),
         ),

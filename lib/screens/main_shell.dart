@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import '../models/earthquake_event.dart';
 import '../models/user_profile.dart';
 import '../models/weather_data.dart';
 import '../services/ad_service.dart';
 import '../services/analytics_service.dart';
 import '../services/dream_service.dart';
+import '../services/earthquake_service.dart';
 import '../services/holiday_service.dart';
 import '../services/horoscope_service.dart';
 import '../theme/app_theme.dart';
@@ -11,6 +13,7 @@ import '../widgets/adaptive_banner_ad.dart';
 import '../widgets/city_picker_sheet.dart';
 import 'calendar_screen.dart';
 import 'dreams_screen.dart';
+import 'earthquake_feed_screen.dart';
 import 'home_screen.dart';
 import 'horoscope_screen.dart';
 import 'settings_screen.dart';
@@ -27,6 +30,10 @@ class MainShell extends StatefulWidget {
     required this.dreamService,
     required this.adService,
     required this.analytics,
+    required this.earthquakeService,
+    required this.earthquakeSnapshot,
+    required this.earthquakeOfflineFallback,
+    required this.onEarthquakeUpdated,
     required this.adsReady,
     required this.weather,
     required this.weatherLoading,
@@ -46,6 +53,10 @@ class MainShell extends StatefulWidget {
   final DreamService dreamService;
   final AdService adService;
   final AnalyticsService analytics;
+  final EarthquakeService earthquakeService;
+  final EarthquakeFeedSnapshot? earthquakeSnapshot;
+  final bool earthquakeOfflineFallback;
+  final ValueChanged<EarthquakeFetchResult> onEarthquakeUpdated;
   final bool adsReady;
   final WeatherReport? weather;
   final bool weatherLoading;
@@ -120,6 +131,19 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  void _openEarthquakeFeed() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => EarthquakeFeedScreen(
+          earthquakeService: widget.earthquakeService,
+          initialSnapshot: widget.earthquakeSnapshot,
+          initialOfflineFallback: widget.earthquakeOfflineFallback,
+          onSnapshotUpdated: widget.onEarthquakeUpdated,
+        ),
+      ),
+    );
+  }
+
   void _openDreamSearch() {
     _selectTab(3);
     setState(() => _dreamFocusToken++);
@@ -139,8 +163,10 @@ class _MainShellState extends State<MainShell> {
         weather: widget.weather,
         weatherLoading: widget.weatherLoading,
         weatherOfflineFallback: widget.weatherOfflineFallback,
+        earthquakeSnapshot: widget.earthquakeSnapshot,
         onRefreshWeather: widget.onRefreshWeather,
         onOpenCityPicker: _openCityPicker,
+        onOpenEarthquakeFeed: _openEarthquakeFeed,
         onToggleTheme: () => widget.onUpdateProfile(
           widget.profile.copyWith(
             themeMode: isDark ? AppThemeMode.light : AppThemeMode.dark,

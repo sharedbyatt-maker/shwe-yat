@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'models/earthquake_event.dart';
 import 'models/user_profile.dart';
 import 'models/weather_data.dart';
 import 'screens/horoscope_screen.dart';
@@ -7,6 +8,7 @@ import 'screens/onboarding_screen.dart';
 import 'services/ad_service.dart';
 import 'services/analytics_service.dart';
 import 'services/dream_service.dart';
+import 'services/earthquake_service.dart';
 import 'services/holiday_service.dart';
 import 'services/home_widget_sync_service.dart';
 import 'services/horoscope_service.dart';
@@ -23,6 +25,7 @@ class ShweYatApp extends StatefulWidget {
     this.horoscopeService,
     this.dreamService,
     this.weatherService,
+    this.earthquakeService,
     this.homeWidgetSyncService,
     this.notificationService,
     this.adService,
@@ -35,6 +38,7 @@ class ShweYatApp extends StatefulWidget {
   final HoroscopeService? horoscopeService;
   final DreamService? dreamService;
   final WeatherService? weatherService;
+  final EarthquakeService? earthquakeService;
   final HomeWidgetSyncService? homeWidgetSyncService;
   final NotificationService? notificationService;
   final AdService? adService;
@@ -52,12 +56,15 @@ class _ShweYatAppState extends State<ShweYatApp> {
   late final HoroscopeService _horoscopeService;
   late final DreamService _dreamService;
   late final WeatherService _weatherService;
+  late final EarthquakeService _earthquakeService;
   late final HomeWidgetSyncService _widgetSync;
   late final NotificationService _notifications;
   late final AdService _adService;
 
   UserProfile? _profile;
   WeatherReport? _weather;
+  EarthquakeFeedSnapshot? _earthquakeSnapshot;
+  bool _earthquakeOfflineFallback = false;
   bool _weatherLoading = false;
   bool _weatherOfflineFallback = false;
   bool _adsReady = false;
@@ -76,6 +83,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
     _horoscopeService = widget.horoscopeService ?? HoroscopeService();
     _dreamService = widget.dreamService ?? DreamService(analytics: _analytics);
     _weatherService = widget.weatherService ?? WeatherService();
+    _earthquakeService = widget.earthquakeService ?? EarthquakeService();
     _widgetSync = widget.homeWidgetSyncService ?? const HomeWidgetSyncService();
     _notifications = widget.notificationService ?? NotificationService();
     _adService = widget.adService ?? AdService();
@@ -122,6 +130,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
       _dreamService.load(),
     ]);
     final cachedWeather = await _weatherService.loadCachedWeather(profile.city);
+    final cachedQuakes = await _earthquakeService.loadCached();
 
     final launchPayload = await _notifications.initialize(
       onTapPayload: _routeNotificationPayload,
@@ -131,6 +140,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
     setState(() {
       _profile = profile;
       _weather = cachedWeather;
+      _earthquakeSnapshot = cachedQuakes;
       _ready = true;
     });
 
@@ -147,10 +157,20 @@ class _ShweYatAppState extends State<ShweYatApp> {
     if (widget.enableNetworkOnBoot) {
       // Initialize UMP consent + MobileAds in background without blocking UI.
       _initAdsInBackground();
+      _refreshEarthquakesInBackground();
       if (profile.onboardingCompleted) {
         await _refreshWeatherFor(profile.city);
       }
     }
+  }
+
+  Future<void> _refreshEarthquakesInBackground() async {
+    final res = await _earthquakeService.fetchRecentQuakes();
+    if (!mounted) return;
+    setState(() {
+      _earthquakeSnapshot = res.snapshot;
+      _earthquakeOfflineFallback = res.isOfflineFallback;
+    });
   }
 
   Future<void> _initAdsInBackground() async {
@@ -262,6 +282,16 @@ class _ShweYatAppState extends State<ShweYatApp> {
                   dreamService: _dreamService,
                   adService: _adService,
                   analytics: _analytics,
+                  earthquakeService: _earthquakeService,
+                  earthquakeSnapshot: _earthquakeSnapshot,
+                  earthquakeOfflineFallback: _earthquakeOfflineFallback,
+                  onEarthquakeUpdated: (res) {
+                    if (!mounted) return;
+                    setState(() {
+                      _earthquakeSnapshot = res.snapshot;
+                      _earthquakeOfflineFallback = res.isOfflineFallback;
+                    });
+                  },
                   adsReady: _adsReady,
                   weather: _weather,
                   weatherLoading: _weatherLoading,

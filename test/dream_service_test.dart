@@ -9,17 +9,28 @@ void main() {
   late DreamService service;
 
   setUpAll(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     rawJson = File('assets/data/dreams.json').readAsStringSync();
     service = DreamService();
     await service.load(rawJsonOverride: rawJson);
   });
 
   group('dreams.json content & policy guardrails', () {
-    test('contains 160-200 unique original entries', () {
-      expect(service.allEntries.length, inInclusiveRange(160, 200));
-      final ids = service.allEntries.map((e) => e.id).toSet();
-      expect(ids.length, service.allEntries.length);
-      expect(service.categories.length, greaterThanOrEqualTo(7));
+    test('contains >= 450 valid unique original entries across 10 categories', () {
+      expect(service.allEntries.length, greaterThanOrEqualTo(450));
+      expect(service.categories.length, 10);
+
+      final ids = <String>{};
+      for (final entry in service.allEntries) {
+        expect(entry.id, isNotEmpty);
+        expect(ids.add(entry.id), isTrue, reason: 'Duplicate ID: ${entry.id}');
+        expect(entry.title.trim(), isNotEmpty);
+        expect(entry.meaning.trim(), isNotEmpty);
+        expect(entry.category.trim(), isNotEmpty);
+        expect(service.categories.contains(entry.category), isTrue,
+            reason: 'Unknown category: ${entry.category}');
+        expect(entry.synonyms, isNotEmpty);
+      }
     });
 
     test('contains zero 2D/3D/lottery/gambling hints', () {
@@ -38,16 +49,13 @@ void main() {
     });
   });
 
-  group('ZawgyiConverter & DreamService search', () {
+  group('ZawgyiConverter, bookmarks, and recent searches', () {
     test('normalizes Zawgyi queries to Unicode and matches entries', () {
-      // Zawgyi "ေရ" (water) -> Unicode "ရေ"
       expect(ZawgyiConverter.normalizeToUnicode('\u1031\u101B'), 'ရေ');
-      // Zawgyi "ေငြ" (money) -> Unicode "ငွေ"
       expect(
         ZawgyiConverter.normalizeToUnicode('\u1031\u1004\u103C'),
         'ငွေ',
       );
-      // Unicode input stays untouched
       expect(ZawgyiConverter.normalizeToUnicode('မြွေ'), 'မြွေ');
 
       final waterHits = service.search('\u1031\u101B');
@@ -57,6 +65,22 @@ void main() {
       final moneyHits = service.search('\u1031\u1004\u103C');
       expect(moneyHits, isNotEmpty);
       expect(moneyHits.first.title, contains('ငွေ'));
+    });
+
+    test('persists bookmarks and caps recent searches to 6', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final localService = DreamService();
+      await localService.load(rawJsonOverride: rawJson);
+
+      expect(await localService.toggleBookmark('d001'), isTrue);
+      expect(localService.isBookmarked('d001'), isTrue);
+      expect(localService.search('', onlyBookmarked: true).length, 1);
+
+      for (final term in ['မြွေ', 'ရေ', 'ငွေ', 'ရွှေ', 'ဘုရား', 'မီး', 'ပျံသန်း']) {
+        await localService.recordRecentSearch(term);
+      }
+      expect(localService.recentSearches.length, 6);
+      expect(localService.recentSearches.first, 'ပျံသန်း');
     });
 
     test('logs zero-result queries locally in SharedPreferences', () async {

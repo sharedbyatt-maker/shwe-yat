@@ -4,11 +4,11 @@ import '../core/myanmar_calendar/myanmar_date.dart';
 import '../services/dream_service.dart';
 import '../theme/app_theme.dart';
 
-/// Full Week 4 Offline Dream Dictionary tab:
-/// - 180 original Burmese entries with automatic Zawgyi -> Unicode search
-/// - Popular quick-search tags + category filter chips
-/// - Auto-focuses search bar when navigated from Home Screen's Quick Search
-/// - Logs zero-result queries locally via `MissingDreamLogger`
+/// Pro Offline Dream Dictionary tab (480+ original entries):
+/// - Zawgyi/Unicode search + popular quick-search tags
+/// - Recent Searches bar (max 6)
+/// - Bookmark/Save toggle on each dream card + "သိမ်းထားသည်" filter chip
+/// - 10 category filter chips + debounced missing-query logging
 class DreamsScreen extends StatefulWidget {
   const DreamsScreen({
     super.key,
@@ -28,10 +28,11 @@ class DreamsScreen extends StatefulWidget {
 class _DreamsScreenState extends State<DreamsScreen> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
-  Timer? _missingLogDebounce;
+  Timer? _searchDebounce;
 
   String _query = '';
   String? _selectedCategory;
+  bool _onlyBookmarked = false;
   String? _lastLoggedQuery;
 
   static const List<String> _popularTags = <String>[
@@ -59,43 +60,57 @@ class _DreamsScreenState extends State<DreamsScreen> {
 
   @override
   void dispose() {
-    _missingLogDebounce?.cancel();
+    _searchDebounce?.cancel();
     _controller.dispose();
     _searchFocusNode.dispose();
     super.dispose();
   }
 
-  void _setQuery(String value) {
+  void _setQuery(String value, {bool saveRecent = false}) {
     setState(() {
       _query = value;
       _controller.text = value;
       _controller.selection = TextSelection.collapsed(offset: value.length);
     });
-    _scheduleMissingCheck(value);
+    if (saveRecent && value.trim().length >= 2) {
+      widget.dreamService.recordRecentSearch(value).then((_) {
+        if (mounted) setState(() {});
+      });
+    }
+    _scheduleSearchSideEffects(value);
   }
 
   void _onChanged(String value) {
     setState(() => _query = value);
-    _scheduleMissingCheck(value);
+    _scheduleSearchSideEffects(value);
   }
 
-  void _scheduleMissingCheck(String value) {
-    _missingLogDebounce?.cancel();
+  void _scheduleSearchSideEffects(String value) {
+    _searchDebounce?.cancel();
     final trimmed = value.trim();
     if (trimmed.length < 2) return;
 
-    _missingLogDebounce = Timer(const Duration(milliseconds: 800), () {
-      _logIfEmpty(trimmed);
+    _searchDebounce = Timer(const Duration(milliseconds: 900), () {
+      _commitSearchQuery(trimmed);
     });
   }
 
-  void _logIfEmpty(String query) {
-    if (query.length < 2 || query == _lastLoggedQuery) return;
+  Future<void> _commitSearchQuery(String query) async {
+    if (query.length < 2) return;
+    await widget.dreamService.recordRecentSearch(query);
+    if (mounted) setState(() {});
+
+    if (query == _lastLoggedQuery) return;
     final hits = widget.dreamService.search(query);
     if (hits.isEmpty) {
       _lastLoggedQuery = query;
-      widget.dreamService.logZeroResultQuery(query);
+      await widget.dreamService.logZeroResultQuery(query);
     }
+  }
+
+  Future<void> _toggleBookmark(String id) async {
+    await widget.dreamService.toggleBookmark(id);
+    if (mounted) setState(() {});
   }
 
   @override
@@ -104,11 +119,16 @@ class _DreamsScreenState extends State<DreamsScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final borderColor =
         isDark ? ShweYatColors.borderDark : ShweYatColors.borderLight;
+    final accentColor =
+        isDark ? ShweYatColors.goldMuted : ShweYatColors.tealDeep;
 
     final entries = widget.dreamService.search(
       _query,
       category: _selectedCategory,
+      onlyBookmarked: _onlyBookmarked,
     );
+    final recent = widget.dreamService.recentSearches;
+    final bookmarkCount = widget.dreamService.bookmarkedIds.length;
 
     return Column(
       children: [
@@ -129,9 +149,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
                   Text(
                     '${MyanmarDate.toMyanmarDigits(entries.length)} ခု',
                     style: theme.textTheme.labelMedium?.copyWith(
-                      color: isDark
-                          ? ShweYatColors.goldMuted
-                          : ShweYatColors.tealDeep,
+                      color: accentColor,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -148,7 +166,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
                 controller: _controller,
                 focusNode: _searchFocusNode,
                 onChanged: _onChanged,
-                onSubmitted: (v) => _logIfEmpty(v.trim()),
+                onSubmitted: (v) => _commitSearchQuery(v.trim()),
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
                   hintText: 'ဥပမာ - မြွေ၊ ရေ၊ သွားကျိုး၊ ရွှေ...',
@@ -165,7 +183,56 @@ class _DreamsScreenState extends State<DreamsScreen> {
                 ),
               ),
 
-              const SizedBox(height: 10),
+              // Recent Searches Bar (max 6)
+              if (recent.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Text(
+                      'မကြာသေးမီ ရှာဖွေမှုများ',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const Spacer(),
+                    InkWell(
+                      onTap: () async {
+                        await widget.dreamService.clearRecentSearches();
+                        if (mounted) setState(() {});
+                      },
+                      child: Text(
+                        'ရှင်းမည်',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: accentColor,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 5),
+                SizedBox(
+                  height: 30,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: recent.length,
+                    separatorBuilder: (_, _) => const SizedBox(width: 6),
+                    itemBuilder: (context, idx) {
+                      final term = recent[idx];
+                      return ActionChip(
+                        label: Text(term),
+                        onPressed: () => _setQuery(term),
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        labelStyle: const TextStyle(fontSize: 11),
+                        side: BorderSide(color: borderColor),
+                      );
+                    },
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 8),
 
               // Popular Quick-Search Tags
               SizedBox(
@@ -180,7 +247,8 @@ class _DreamsScreenState extends State<DreamsScreen> {
                     return ChoiceChip(
                       label: Text(tag),
                       selected: selected,
-                      onSelected: (_) => _setQuery(selected ? '' : tag),
+                      onSelected: (_) =>
+                          _setQuery(selected ? '' : tag, saveRecent: !selected),
                       selectedColor: ShweYatColors.tealDeep,
                       showCheckmark: false,
                       visualDensity: VisualDensity.compact,
@@ -201,26 +269,97 @@ class _DreamsScreenState extends State<DreamsScreen> {
 
               const SizedBox(height: 8),
 
-              // Category Filter Chips
+              // Category Filter Chips + Saved ("သိမ်းထားသည်") Chip
               SizedBox(
                 height: 34,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  itemCount: widget.dreamService.categories.length + 1,
+                  itemCount: widget.dreamService.categories.length + 2,
                   separatorBuilder: (_, _) => const SizedBox(width: 6),
                   itemBuilder: (context, idx) {
-                    final isAll = idx == 0;
-                    final label = isAll
-                        ? 'အားလုံး'
-                        : widget.dreamService.categories[idx - 1];
-                    final selected =
-                        isAll ? _selectedCategory == null : _selectedCategory == label;
+                    if (idx == 0) {
+                      final selected = !_onlyBookmarked && _selectedCategory == null;
+                      return FilterChip(
+                        label: const Text('အားလုံး'),
+                        selected: selected,
+                        onSelected: (_) {
+                          setState(() {
+                            _onlyBookmarked = false;
+                            _selectedCategory = null;
+                          });
+                        },
+                        selectedColor: isDark
+                            ? ShweYatColors.goldMuted.withValues(alpha: 0.22)
+                            : ShweYatColors.goldSoft,
+                        showCheckmark: false,
+                        visualDensity: VisualDensity.compact,
+                        labelStyle: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: selected
+                              ? (isDark
+                                  ? ShweYatColors.goldMuted
+                                  : ShweYatColors.tealDark)
+                              : theme.textTheme.bodySmall?.color,
+                        ),
+                        side: BorderSide(
+                          color: selected
+                              ? ShweYatColors.goldMuted.withValues(alpha: 0.6)
+                              : borderColor,
+                        ),
+                      );
+                    }
+                    if (idx == 1) {
+                      final label = bookmarkCount > 0
+                          ? 'သိမ်းထားသည် (${MyanmarDate.toMyanmarDigits(bookmarkCount)})'
+                          : 'သိမ်းထားသည်';
+                      return FilterChip(
+                        avatar: Icon(
+                          _onlyBookmarked
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded,
+                          size: 14,
+                          color: _onlyBookmarked
+                              ? (isDark
+                                  ? ShweYatColors.goldMuted
+                                  : ShweYatColors.tealDark)
+                              : theme.textTheme.bodySmall?.color,
+                        ),
+                        label: Text(label),
+                        selected: _onlyBookmarked,
+                        onSelected: (_) {
+                          setState(() => _onlyBookmarked = !_onlyBookmarked);
+                        },
+                        selectedColor: isDark
+                            ? ShweYatColors.goldMuted.withValues(alpha: 0.22)
+                            : ShweYatColors.goldSoft,
+                        showCheckmark: false,
+                        visualDensity: VisualDensity.compact,
+                        labelStyle: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w600,
+                          color: _onlyBookmarked
+                              ? (isDark
+                                  ? ShweYatColors.goldMuted
+                                  : ShweYatColors.tealDark)
+                              : theme.textTheme.bodySmall?.color,
+                        ),
+                        side: BorderSide(
+                          color: _onlyBookmarked
+                              ? ShweYatColors.goldMuted.withValues(alpha: 0.6)
+                              : borderColor,
+                        ),
+                      );
+                    }
+
+                    final label = widget.dreamService.categories[idx - 2];
+                    final selected = _selectedCategory == label;
                     return FilterChip(
                       label: Text(label),
                       selected: selected,
                       onSelected: (_) {
                         setState(() {
-                          _selectedCategory = isAll ? null : label;
+                          _selectedCategory = selected ? null : label;
                         });
                       },
                       selectedColor: isDark
@@ -262,15 +401,17 @@ class _DreamsScreenState extends State<DreamsScreen> {
                         child: Column(
                           children: [
                             Icon(
-                              Icons.nights_stay_outlined,
+                              _onlyBookmarked
+                                  ? Icons.bookmark_border_rounded
+                                  : Icons.nights_stay_outlined,
                               size: 32,
-                              color: isDark
-                                  ? ShweYatColors.goldMuted
-                                  : ShweYatColors.tealDeep,
+                              color: accentColor,
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              '"$_query" နှင့်ပတ်သက်သော အိမ်မက် မတွေ့သေးပါ',
+                              _onlyBookmarked && _query.isEmpty
+                                  ? 'သိမ်းဆည်းထားသော အိမ်မက် မရှိသေးပါ'
+                                  : '"$_query" နှင့်ပတ်သက်သော အိမ်မက် မတွေ့သေးပါ',
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
@@ -278,16 +419,20 @@ class _DreamsScreenState extends State<DreamsScreen> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'နောက်ဗားရှင်းတွင် ထပ်ဖြည့်ပေးနိုင်ရန် မှတ်တမ်းတင်ထားပါမည်။ အခြားစကားလုံးတိုဖြင့်လည်း ရှာကြည့်နိုင်ပါသည်။',
+                              _onlyBookmarked && _query.isEmpty
+                                  ? 'အိမ်မက်ကတ်များရှိ Bookmark ခလုတ်ကို နှိပ်၍ အလွယ်တကူ သိမ်းဆည်းထားနိုင်ပါသည်။'
+                                  : 'နောက်ဗားရှင်းတွင် ထပ်ဖြည့်ပေးနိုင်ရန် မှတ်တမ်းတင်ထားပါမည်။ အခြားစကားလုံးတိုဖြင့်လည်း ရှာကြည့်နိုင်ပါသည်။',
                               style: theme.textTheme.bodySmall,
                               textAlign: TextAlign.center,
                             ),
-                            if (_selectedCategory != null) ...[
+                            if (_selectedCategory != null || _onlyBookmarked) ...[
                               const SizedBox(height: 12),
                               TextButton(
-                                onPressed: () =>
-                                    setState(() => _selectedCategory = null),
-                                child: const Text('ကဏ္ဍအားလုံးတွင် ပြန်ရှာမည်'),
+                                onPressed: () => setState(() {
+                                  _selectedCategory = null;
+                                  _onlyBookmarked = false;
+                                }),
+                                child: const Text('အားလုံးပြန်ကြည့်မည်'),
                               ),
                             ],
                           ],
@@ -311,11 +456,12 @@ class _DreamsScreenState extends State<DreamsScreen> {
                       );
                     }
                     final d = entries[index];
+                    final saved = widget.dreamService.isBookmarked(d.id);
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Card(
                         child: Padding(
-                          padding: const EdgeInsets.all(14),
+                          padding: const EdgeInsets.fromLTRB(14, 12, 8, 14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -323,19 +469,21 @@ class _DreamsScreenState extends State<DreamsScreen> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Expanded(
-                                    child: Text(
-                                      d.title,
-                                      style:
-                                          theme.textTheme.titleSmall?.copyWith(
-                                        fontWeight: FontWeight.w700,
-                                        color: isDark
-                                            ? ShweYatColors.goldMuted
-                                            : ShweYatColors.tealDeep,
+                                    child: Padding(
+                                      padding: const EdgeInsets.only(top: 2),
+                                      child: Text(
+                                        d.title,
+                                        style:
+                                            theme.textTheme.titleSmall?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: accentColor,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                  const SizedBox(width: 8),
+                                  const SizedBox(width: 6),
                                   Container(
+                                    margin: const EdgeInsets.only(top: 2),
                                     padding: const EdgeInsets.symmetric(
                                       horizontal: 8,
                                       vertical: 2,
@@ -351,12 +499,36 @@ class _DreamsScreenState extends State<DreamsScreen> {
                                       style: theme.textTheme.labelSmall,
                                     ),
                                   ),
+                                  IconButton(
+                                    onPressed: () => _toggleBookmark(d.id),
+                                    visualDensity: VisualDensity.compact,
+                                    constraints: const BoxConstraints(
+                                      minWidth: 34,
+                                      minHeight: 34,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    tooltip: saved
+                                        ? 'သိမ်းထားခြင်း ဖယ်ရှားမည်'
+                                        : 'သိမ်းဆည်းမည်',
+                                    icon: Icon(
+                                      saved
+                                          ? Icons.bookmark_rounded
+                                          : Icons.bookmark_border_rounded,
+                                      size: 20,
+                                      color: saved
+                                          ? ShweYatColors.goldMuted
+                                          : theme.textTheme.bodySmall?.color,
+                                    ),
+                                  ),
                                 ],
                               ),
-                              const SizedBox(height: 6),
-                              Text(
-                                d.meaning,
-                                style: theme.textTheme.bodyMedium,
+                              const SizedBox(height: 4),
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: Text(
+                                  d.meaning,
+                                  style: theme.textTheme.bodyMedium,
+                                ),
                               ),
                             ],
                           ),
