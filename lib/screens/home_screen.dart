@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
 import '../core/myanmar_calendar/myanmar_date.dart';
@@ -8,6 +7,7 @@ import '../models/weather_data.dart';
 import '../services/analytics_service.dart';
 import '../services/horoscope_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/mmt_clock_widget.dart';
 import '../widgets/share_card_modal.dart';
 import '../widgets/weather_forecast_sheet.dart';
 
@@ -56,44 +56,15 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late DateTime _now;
-  Timer? _clockTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    _now = DateTime.now();
-    _clockTimer = Timer.periodic(const Duration(seconds: 15), (_) {
-      if (mounted) {
-        setState(() => _now = DateTime.now());
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _clockTimer?.cancel();
-    super.dispose();
-  }
-
   String _greetingMm(int hour) {
     if (hour < 12) return 'မင်္ဂလာနံနက်ခင်းပါ';
     if (hour < 17) return 'မင်္ဂလာနေ့လယ်ခင်းပါ';
     return 'မင်္ဂလာညနေခင်းပါ';
   }
 
-  bool get _shouldShowMmtClock {
+  bool _shouldShowMmtClock(DateTime now) {
     const mmtOffset = Duration(hours: 6, minutes: 30);
-    return _now.timeZoneOffset != mmtOffset || !widget.profile.city.isMyanmar;
-  }
-
-  String _formattedMmtTime() {
-    final mmt = _now.toUtc().add(const Duration(hours: 6, minutes: 30));
-    final hour24 = mmt.hour;
-    final hour12 = hour24 % 12 == 0 ? 12 : hour24 % 12;
-    final minute = mmt.minute.toString().padLeft(2, '0');
-    final period = hour24 >= 12 ? 'PM' : 'AM';
-    return '${hour12.toString().padLeft(2, '0')}:$minute $period';
+    return now.timeZoneOffset != mmtOffset || !widget.profile.city.isMyanmar;
   }
 
   void _openForecastSheet() {
@@ -122,15 +93,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final todayMm = MyanmarCalendarEngine.fromGregorian(_now);
-    final nextSabbath = MyanmarCalendarEngine.nextSabbath(_now);
+    final todayMm = MyanmarCalendarEngine.fromGregorian(now);
+    final nextSabbath = MyanmarCalendarEngine.nextSabbath(now);
     final horoscope =
-        widget.horoscopeService.getDailyHoroscope(widget.profile.sign, _now);
+        widget.horoscopeService.getDailyHoroscope(widget.profile.sign, now);
 
     final gregorianLabel =
-        '${_now.year} ${MyanmarCalendarEngine.gregorianMonthNameMm(_now.month)} ${MyanmarDate.toMyanmarDigits(_now.day)} ရက်';
+        '${now.year} ${MyanmarCalendarEngine.gregorianMonthNameMm(now.month)} ${MyanmarDate.toMyanmarDigits(now.day)} ရက်';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -145,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      _greetingMm(_now.hour),
+                      _greetingMm(now.hour),
                       style: theme.textTheme.labelMedium,
                     ),
                     Text(
@@ -335,56 +307,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                  child: _shouldShowMmtClock
-                      ? Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Flexible(
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.schedule_rounded,
-                                    size: 15,
-                                    color: ShweYatColors.goldSoft
-                                        .withValues(alpha: 0.9),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Flexible(
-                                    child: Text(
-                                      'မြန်မာစံတော်ချိန် (MMT)',
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: ShweYatColors.goldSoft
-                                            .withValues(alpha: 0.92),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                _formattedMmtTime(),
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
+                  child: _shouldShowMmtClock(now)
+                      ? const MmtClockWidget()
                       : Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [

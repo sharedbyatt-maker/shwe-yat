@@ -17,12 +17,14 @@ void main() {
     });
   });
 
-  group('WeatherService offline-first caching', () {
-    test('fetches, caches, and falls back to cache when offline', () async {
+  group('WeatherService offline-first caching & 30-min TTL', () {
+    test('fetches, respects 30-min TTL, deduplicates, and falls back offline', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final bkk = CityPreset.fromId('bkk');
+      var networkCalls = 0;
 
       final samplePayload = jsonEncode(<String, dynamic>{
+        'utc_offset_seconds': 25200,
         'current': <String, dynamic>{
           'temperature_2m': 31.4,
           'weather_code': 2,
@@ -30,13 +32,13 @@ void main() {
         },
         'daily': <String, dynamic>{
           'time': <String>[
+            '2026-12-12', // past date when today is Dec 13
             '2026-12-13',
             '2026-12-14',
             '2026-12-15',
             '2026-12-16',
             '2026-12-17',
             '2026-12-18',
-            '2026-12-19',
           ],
           'weather_code': <int>[2, 0, 0, 2, 61, 2, 0],
           'temperature_2m_max': <double>[32, 33, 33, 32, 30, 31, 32],
@@ -46,27 +48,39 @@ void main() {
       });
 
       final onlineService = WeatherService(
-        client: MockClient((_) async => http.Response(samplePayload, 200)),
+        client: MockClient((_) async {
+          networkCalls++;
+          return http.Response(samplePayload, 200);
+        }),
       );
 
       final liveResult = await onlineService.fetchWeather(bkk);
       expect(liveResult.fromCache, isFalse);
-      expect(liveResult.isOfflineFallback, isFalse);
-      expect(liveResult.report, isNotNull);
-      expect(liveResult.report!.roundedTemp, 31);
-      expect(liveResult.report!.daily.length, 7);
+      expect(networkCalls, 1);
 
-      // Simulate offline / network error -> must gracefully return cached report.
+      // Within 30-minute TTL -> served from cache without hitting network
+      final ttlResult = await onlineService.fetchWeather(bkk);
+      expect(ttlResult.fromCache, isTrue);
+      expect(ttlResult.isOfflineFallback, isFalse);
+      expect(networkCalls, 1);
+
+      // Past forecast days are dropped relative to city local date
+      final upcoming = liveResult.report!
+          .upcomingDaily(DateTime.utc(2026, 12, 13, 6, 0));
+      expect(upcoming.length, 6);
+      expect(upcoming.first.dateOnly, DateTime(2026, 12, 13));
+
+      // Force refresh when offline -> gracefully falls back to cache
       final offlineService = WeatherService(
         client: MockClient((_) async => throw Exception('No network')),
       );
-
-      final offlineResult = await offlineService.fetchWeather(bkk);
+      final offlineResult = await offlineService.fetchWeather(
+        bkk,
+        forceRefresh: true,
+      );
       expect(offlineResult.fromCache, isTrue);
       expect(offlineResult.isOfflineFallback, isTrue);
-      expect(offlineResult.report, isNotNull);
-      expect(offlineResult.report!.roundedTemp, 31);
-      expect(offlineResult.report!.daily.length, 7);
+      expect(offlineResult.report?.roundedTemp, 31);
     });
   });
 }

@@ -84,6 +84,8 @@ class DailyForecast {
 
   WmoWeatherInfo get info => WmoWeatherInfo.fromCode(weatherCode);
 
+  DateTime get dateOnly => DateTime(date.year, date.month, date.day);
+
   Map<String, dynamic> toJson() => <String, dynamic>{
         'date': date.toIso8601String(),
         'weatherCode': weatherCode,
@@ -112,6 +114,7 @@ class WeatherReport {
     required this.precipitationProbability,
     required this.daily,
     required this.fetchedAt,
+    this.utcOffsetSeconds,
   });
 
   final String cityId;
@@ -121,8 +124,38 @@ class WeatherReport {
   final List<DailyForecast> daily;
   final DateTime fetchedAt;
 
+  /// City timezone offset in seconds returned by Open-Meteo `timezone=auto`.
+  final int? utcOffsetSeconds;
+
   WmoWeatherInfo get currentInfo => WmoWeatherInfo.fromCode(weatherCode);
   int get roundedTemp => currentTemp.round();
+
+  /// Computes today's calendar date in the city's local timezone.
+  DateTime cityLocalToday([DateTime? now]) {
+    final current = now ?? DateTime.now();
+    if (utcOffsetSeconds != null) {
+      final cityNow =
+          current.toUtc().add(Duration(seconds: utcOffsetSeconds!));
+      return DateTime(cityNow.year, cityNow.month, cityNow.day);
+    }
+    return DateTime(current.year, current.month, current.day);
+  }
+
+  /// Drops any forecast days earlier than the city's current local date.
+  List<DailyForecast> upcomingDaily([DateTime? now]) {
+    final today = cityLocalToday(now);
+    return daily.where((d) => !d.dateOnly.isBefore(today)).toList();
+  }
+
+  bool isOutdated([DateTime? now]) {
+    final current = now ?? DateTime.now();
+    return current.difference(fetchedAt) > const Duration(hours: 24);
+  }
+
+  bool isExpired([DateTime? now]) {
+    final current = now ?? DateTime.now();
+    return current.difference(fetchedAt) > const Duration(days: 7);
+  }
 
   String get lastUpdatedLabelMm {
     final h = fetchedAt.hour;
@@ -139,6 +172,7 @@ class WeatherReport {
         'precipitationProbability': precipitationProbability,
         'daily': daily.map((d) => d.toJson()).toList(),
         'fetchedAt': fetchedAt.toIso8601String(),
+        if (utcOffsetSeconds != null) 'utcOffsetSeconds': utcOffsetSeconds,
       };
 
   static WeatherReport fromJson(Map<String, dynamic> json) {
@@ -154,6 +188,7 @@ class WeatherReport {
           .toList(),
       fetchedAt: DateTime.tryParse(json['fetchedAt']?.toString() ?? '') ??
           DateTime.now(),
+      utcOffsetSeconds: (json['utcOffsetSeconds'] as num?)?.toInt(),
     );
   }
 }

@@ -13,9 +13,16 @@ enum RewardedAdOutcome {
 /// frequency-capped Interstitial ads, and Rewarded ads for daily Yadaya unlock.
 class AdService {
   static const String _yadayaUnlockedDateKey = 'yadaya_unlocked_date_v1';
-  static const Duration interstitialCooldown = Duration(minutes: 3);
-  static const int minSwitchesBeforeInterstitial = 4;
+  static const String _interstitialCountDateKey = 'interstitial_count_date_v1';
+  static const String _interstitialCountKey = 'interstitial_count_v1';
 
+  static const Duration minSessionBeforeFirstInterstitial =
+      Duration(minutes: 3);
+  static const Duration interstitialCooldown = Duration(minutes: 5);
+  static const int minSwitchesBeforeInterstitial = 6;
+  static const int maxInterstitialsPerDay = 4;
+
+  final DateTime _sessionStartedAt = DateTime.now();
   bool _initialized = false;
   bool _canRequestAds = false;
   InterstitialAd? _interstitialAd;
@@ -25,6 +32,8 @@ class AdService {
 
   int _tabSwitchCount = 0;
   DateTime? _lastInterstitialShownAt;
+  String? _dailyCountDate;
+  int _dailyInterstitialCount = 0;
 
   bool get isInitialized => _initialized;
   bool get canRequestAds => _canRequestAds;
@@ -77,6 +86,7 @@ class AdService {
     }
 
     try {
+      await _loadDailyInterstitialCount();
       await MobileAds.instance.initialize();
       _initialized = true;
       if (_canRequestAds) {
@@ -85,6 +95,38 @@ class AdService {
       }
     } catch (_) {
       _initialized = false;
+    }
+  }
+
+  Future<void> _loadDailyInterstitialCount([DateTime? now]) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final today = _todayKey(now);
+      if (prefs.getString(_interstitialCountDateKey) == today) {
+        _dailyCountDate = today;
+        _dailyInterstitialCount = prefs.getInt(_interstitialCountKey) ?? 0;
+      } else {
+        _dailyCountDate = today;
+        _dailyInterstitialCount = 0;
+      }
+    } catch (_) {
+      // Ignore storage errors.
+    }
+  }
+
+  Future<void> _incrementDailyInterstitialCount([DateTime? now]) async {
+    final today = _todayKey(now);
+    if (_dailyCountDate != today) {
+      _dailyCountDate = today;
+      _dailyInterstitialCount = 0;
+    }
+    _dailyInterstitialCount++;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_interstitialCountDateKey, today);
+      await prefs.setInt(_interstitialCountKey, _dailyInterstitialCount);
+    } catch (_) {
+      // Ignore storage errors.
     }
   }
 
@@ -163,13 +205,23 @@ class AdService {
   }
 
   /// Pure frequency-cap check (exposed for unit testing):
-  /// Requires >= 4 tab switches AND >= 3 minutes since last interstitial.
+  /// - >= 3 minutes since session start before first interstitial
+  /// - >= 6 tab switches
+  /// - >= 5 minutes cooldown since last interstitial
+  /// - <= 4 interstitials per day
   bool shouldShowInterstitialNow({
     required int switchCount,
     required DateTime? lastShownAt,
     required DateTime now,
+    DateTime? sessionStartedAt,
+    int dailyShownCount = 0,
   }) {
+    if (dailyShownCount >= maxInterstitialsPerDay) return false;
     if (switchCount < minSwitchesBeforeInterstitial) return false;
+    final start = sessionStartedAt ?? _sessionStartedAt;
+    if (now.difference(start) < minSessionBeforeFirstInterstitial) {
+      return false;
+    }
     if (lastShownAt == null) return true;
     return now.difference(lastShownAt) >= interstitialCooldown;
   }
@@ -182,10 +234,16 @@ class AdService {
     }
 
     final current = now ?? DateTime.now();
+    final today = _todayKey(current);
+    final shownToday =
+        _dailyCountDate == today ? _dailyInterstitialCount : 0;
+
     if (!shouldShowInterstitialNow(
       switchCount: _tabSwitchCount,
       lastShownAt: _lastInterstitialShownAt,
       now: current,
+      sessionStartedAt: _sessionStartedAt,
+      dailyShownCount: shownToday,
     )) {
       _preloadInterstitial();
       return;
@@ -200,6 +258,7 @@ class AdService {
     _interstitialAd = null;
     _tabSwitchCount = 0;
     _lastInterstitialShownAt = current;
+    _incrementDailyInterstitialCount(current);
 
     ad.fullScreenContentCallback = FullScreenContentCallback(
       onAdDismissedFullScreenContent: (a) {

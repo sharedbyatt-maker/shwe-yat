@@ -49,7 +49,8 @@ class HoroscopeScreen extends StatefulWidget {
   State<HoroscopeScreen> createState() => _HoroscopeScreenState();
 }
 
-class _HoroscopeScreenState extends State<HoroscopeScreen> {
+class _HoroscopeScreenState extends State<HoroscopeScreen>
+    with WidgetsBindingObserver {
   late MyanmarSign _viewedSign;
   HoroscopeSubTab _subTab = HoroscopeSubTab.today;
   bool _yadayaUnlockedToday = false;
@@ -58,11 +59,26 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _viewedSign = widget.profile.sign;
     if (widget.externalSubTab != null) {
       _subTab = widget.externalSubTab!;
     }
     _loadDailyUnlockState();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Re-check today's date so Yadaya unlock resets properly after midnight.
+      _loadDailyUnlockState();
+    }
   }
 
   Future<void> _loadDailyUnlockState() async {

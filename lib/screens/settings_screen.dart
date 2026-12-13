@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/user_profile.dart';
 import '../services/holiday_service.dart';
 import '../theme/app_theme.dart';
@@ -9,10 +10,11 @@ import 'onboarding_screen.dart';
 /// Settings Screen:
 /// - Toggle Daily Morning Horoscope reminder + pick time (default 7:00 AM)
 /// - Toggle Eve-of-Sabbath / Full Moon reminder (6:00 PM)
-/// - Edit Birth Date (နေ့နံ)
-/// - Change City / Country (Worldwide)
+/// - Toggle Sunday 7:00 PM Weekly Horoscope reminder
+/// - Edit Birth Date (နေ့နံ) & Change City / Country (Worldwide)
 /// - Toggle Residence-Country Holidays
 /// - Switch Light / Dark / System Theme
+/// - About, Mandatory Disclaimer, Privacy Policy (`url_launcher`), & Clear Local Data
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
     super.key,
@@ -20,12 +22,14 @@ class SettingsScreen extends StatefulWidget {
     required this.holidayService,
     required this.onUpdateProfile,
     required this.onRequestNotificationPermission,
+    required this.onClearLocalData,
   });
 
   final UserProfile profile;
   final HolidayService holidayService;
   final ValueChanged<UserProfile> onUpdateProfile;
   final Future<void> Function() onRequestNotificationPermission;
+  final Future<void> Function() onClearLocalData;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -100,6 +104,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _openPrivacyPolicy() async {
+    final uri = Uri.parse(_privacyPolicyUrl);
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (launched) return;
+    } catch (_) {
+      // Fall back to copying URL below if no browser handler is available.
+    }
+    await Clipboard.setData(const ClipboardData(text: _privacyPolicyUrl));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Privacy Policy လင့်ခ် ကူးပြီးပါပြီ'),
+        behavior: SnackBarBehavior.floating,
+        duration: Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _confirmClearLocalData() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('ကိုယ်ရေးအချက်အလက် ဖျက်မည်'),
+        content: const Text(
+          'သိမ်းဆည်းထားသော မွေးနေ့၊ မြို့၊ အိမ်မက်မှတ်တမ်းနှင့် ဆက်တင်အားလုံးကို ဖျက်ပြီး အစမှ ပြန်စတင်ပါမည်။ သေချာပါသလား?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('မလုပ်တော့ပါ'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            style: FilledButton.styleFrom(
+              backgroundColor: ShweYatColors.rose,
+              foregroundColor: Colors.white,
+            ),
+            child: const Text('ဖျက်မည်'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await widget.onClearLocalData();
+    if (mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -117,7 +174,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           // Section 1: Notifications
-          _SectionLabel(title: 'သတိပေးချက်များ (Local Timezone)'),
+          const _SectionLabel(title: 'သတိပေးချက်များ (Local Timezone)'),
           Card(
             child: Column(
               children: [
@@ -126,7 +183,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   activeThumbColor: accentColor,
                   title: const Text(
                     'နေ့စဉ် ဟောစာတမ်း သတိပေးချက်',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style:
+                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     'မနက် ${_formatTime(_profile.morningReminderHour, _profile.morningReminderMinute)} တွင် အသိပေးမည်',
@@ -167,7 +225,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   activeThumbColor: accentColor,
                   title: const Text(
                     'ဥပုသ်နေ့ အကြို သတိပေးချက်',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style:
+                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     'ဥပုသ်နေ့ / လပြည့်နေ့ မတိုင်မီ ညနေ ၆:၀၀ တွင် အသိပေးမည်',
@@ -186,7 +245,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   activeThumbColor: accentColor,
                   title: const Text(
                     'တစ်ပတ်စာ ဟောစာတမ်း သတိပေးချက်',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style:
+                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     'တနင်္ဂနွေနေ့ ည ၇:၀၀ တွင် အသိပေးမည်',
@@ -206,15 +266,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 18),
 
           // Section 2: Profile & Location
-          _SectionLabel(title: 'ကိုယ်ရေးအချက်အလက်နှင့် တည်နေရာ'),
+          const _SectionLabel(title: 'ကိုယ်ရေးအချက်အလက်နှင့် တည်နေရာ'),
           Card(
             child: Column(
               children: [
                 ListTile(
-                  leading: Icon(Icons.auto_awesome, size: 20, color: accentColor),
+                  leading:
+                      Icon(Icons.auto_awesome, size: 20, color: accentColor),
                   title: const Text(
                     'မွေးနေ့နှင့် နေ့နံ',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style:
+                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     _profile.sign.fullNameMm,
@@ -229,7 +291,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       Icon(Icons.public_rounded, size: 20, color: accentColor),
                   title: const Text(
                     'လက်ရှိမြို့ / နိုင်ငံ',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style:
+                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     '${_profile.city.nameMm} (${_profile.city.countryNameMm})',
@@ -265,7 +328,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: 18),
 
           // Section 3: Appearance (System / Light / Dark)
-          _SectionLabel(title: 'အသွင်အပြင် (Theme)'),
+          const _SectionLabel(title: 'အသွင်အပြင် (Theme)'),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
@@ -323,8 +386,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           const SizedBox(height: 18),
 
-          // Section 4: About, Mandatory Disclaimer & Privacy Policy
-          _SectionLabel(title: 'အကြောင်းအရာနှင့် ရှင်းလင်းချက်'),
+          // Section 4: About, Mandatory Disclaimer, Privacy Policy & Clear Data
+          const _SectionLabel(title: 'အကြောင်းအရာနှင့် ရှင်းလင်းချက်'),
           Card(
             child: Column(
               children: [
@@ -333,7 +396,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       size: 20, color: accentColor),
                   title: const Text(
                     'ရွှေရက် (Shwe Yat)',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style:
+                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     'ဗားရှင်း 1.0.0',
@@ -366,7 +430,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       size: 20, color: accentColor),
                   title: const Text(
                     'ကိုယ်ရေးလုံခြုံမှု မူဝါဒ (Privacy Policy)',
-                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style:
+                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
                     _privacyPolicyUrl,
@@ -374,20 +439,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall,
                   ),
-                  trailing: const Icon(Icons.copy_rounded, size: 18),
-                  onTap: () async {
-                    await Clipboard.setData(
-                      const ClipboardData(text: _privacyPolicyUrl),
-                    );
-                    if (!context.mounted) return;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Privacy Policy လင့်ခ် ကူးပြီးပါပြီ'),
-                        behavior: SnackBarBehavior.floating,
-                        duration: Duration(seconds: 2),
-                      ),
-                    );
-                  },
+                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                  onTap: _openPrivacyPolicy,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(
+                    Icons.delete_outline_rounded,
+                    size: 20,
+                    color: ShweYatColors.rose,
+                  ),
+                  title: const Text(
+                    'ကိုယ်ရေးအချက်အလက် ဖျက်မည်',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: ShweYatColors.rose,
+                    ),
+                  ),
+                  subtitle: Text(
+                    'စက်ထဲတွင် သိမ်းထားသော ဒေတာအားလုံးကို ရှင်းလင်းမည်',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  onTap: _confirmClearLocalData,
                 ),
               ],
             ),

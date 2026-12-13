@@ -44,7 +44,7 @@ class MyanmarCalendarEngine {
     final b = yearInfo.yearType ~/ 2; // 1 if big watat
     final c = yearInfo.yearType == 0 ? 1 : 0; // 1 if common year
     final myl = 354 + (1 - c) * 30 + b;
-    final mmy = (dd - 1) ~/ myl;
+    final mmy = ((dd - 1) / myl).floor();
     dd -= mmy * myl;
 
     final a = ((dd + 423) / 512).floor();
@@ -52,7 +52,7 @@ class MyanmarCalendarEngine {
     final e = ((mm + 12) / 16).floor();
     final f = ((mm + 11) / 16).floor();
     final md = dd - (29.544 * mm - 29.26).floor() - b * e + c * f * 30;
-    mm += f * 3 - e * 4;
+    mm += f * 3 - e * 4 + 12 * mmy;
 
     var mml = 30 - (mm % 2);
     if (mm == 3) {

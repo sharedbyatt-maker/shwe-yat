@@ -41,6 +41,7 @@ class MainShell extends StatefulWidget {
     required this.onRefreshWeather,
     required this.onUpdateProfile,
     required this.onRequestNotificationPermission,
+    required this.onClearLocalData,
     this.externalTabIndex,
     this.externalTabToken = 0,
     this.externalHoroscopeSubTab,
@@ -64,6 +65,7 @@ class MainShell extends StatefulWidget {
   final Future<void> Function() onRefreshWeather;
   final ValueChanged<UserProfile> onUpdateProfile;
   final Future<void> Function() onRequestNotificationPermission;
+  final Future<void> Function() onClearLocalData;
 
   /// Optional tab index pushed by notification tap deep-linking.
   final int? externalTabIndex;
@@ -116,6 +118,7 @@ class _MainShellState extends State<MainShell> {
           onUpdateProfile: widget.onUpdateProfile,
           onRequestNotificationPermission:
               widget.onRequestNotificationPermission,
+          onClearLocalData: widget.onClearLocalData,
         ),
       ),
     );

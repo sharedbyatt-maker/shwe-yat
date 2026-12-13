@@ -22,7 +22,8 @@ class NotificationService {
   static const int _dailyHoroscopeId = 100;
   static const int _weeklyHoroscopeId = 101;
   static const int _sabbathBaseId = 200;
-  static const int _maxSabbathSlots = 12;
+  static const int _maxSabbathSlots = 20;
+  static const int sabbathScheduleHorizonDays = 90;
 
   static const String payloadHoroscope = 'horoscope';
   static const String payloadWeeklyHoroscope = 'weekly_horoscope';
@@ -184,10 +185,12 @@ class NotificationService {
         );
       }
 
-      // 3. Eve-of-Sabbath / Full Moon Reminders at 6:00 PM for next 30 days
+      // 3. Eve-of-Sabbath / Full Moon Reminders at 6:00 PM for next 90 days
       if (profile.sabbathEveReminder) {
         var slot = 0;
-        for (var offset = 1; offset <= 30 && slot < _maxSabbathSlots; offset++) {
+        for (var offset = 1;
+            offset <= sabbathScheduleHorizonDays && slot < _maxSabbathSlots;
+            offset++) {
           final targetDate = DateTime(now.year, now.month, now.day + offset);
           final mm = MyanmarCalendarEngine.fromGregorian(targetDate);
           if (!mm.isSabbath) continue;

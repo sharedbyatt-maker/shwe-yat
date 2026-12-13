@@ -4,11 +4,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_profile.dart';
 import '../models/weather_data.dart';
 
-/// Offline-first WeatherService powered by Open-Meteo Forecast API (free, no API key).
+/// Offline-first WeatherService powered by Open-Meteo Forecast API (free, no API key),
+/// with 30-minute cache TTL and in-flight request deduplication.
 class WeatherService {
   WeatherService({http.Client? client}) : _client = client ?? http.Client();
 
   final http.Client _client;
+  final Map<String, Future<WeatherFetchResult>> _inFlight =
+      <String, Future<WeatherFetchResult>>{};
+
+  static const Duration cacheTtl = Duration(minutes: 30);
 
   static String _cacheKey(String cityId) => 'weather_cache_v1_$cityId';
 
@@ -25,8 +30,40 @@ class WeatherService {
   }
 
   /// Fetches live 7-day + current weather from Open-Meteo and updates cache.
-  /// If offline or the request fails, returns cached weather gracefully.
-  Future<WeatherFetchResult> fetchWeather(CityPreset city) async {
+  /// - Returns cached data immediately if age < 30 minutes (unless [forceRefresh] is true).
+  /// - Deduplicates concurrent in-flight requests for the same city.
+  /// - Falls back gracefully to cached weather if offline or request fails.
+  Future<WeatherFetchResult> fetchWeather(
+    CityPreset city, {
+    bool forceRefresh = false,
+    DateTime? now,
+  }) async {
+    if (!forceRefresh) {
+      final cached = await loadCachedWeather(city);
+      if (cached != null) {
+        final current = now ?? DateTime.now();
+        final age = current.difference(cached.fetchedAt);
+        if (!age.isNegative && age < cacheTtl) {
+          return WeatherFetchResult(
+            report: cached,
+            fromCache: true,
+            isOfflineFallback: false,
+          );
+        }
+      }
+    }
+
+    final existing = _inFlight[city.id];
+    if (existing != null) return existing;
+
+    final future = _performFetch(city).whenComplete(() {
+      _inFlight.remove(city.id);
+    });
+    _inFlight[city.id] = future;
+    return future;
+  }
+
+  Future<WeatherFetchResult> _performFetch(CityPreset city) async {
     final uri = Uri.https(
       'api.open-meteo.com',
       '/v1/forecast',
@@ -75,6 +112,7 @@ class WeatherService {
   ) {
     final current = json['current'] as Map<String, dynamic>? ?? const {};
     final daily = json['daily'] as Map<String, dynamic>? ?? const {};
+    final utcOffsetSeconds = (json['utc_offset_seconds'] as num?)?.toInt();
 
     final dates = (daily['time'] as List<dynamic>? ?? const [])
         .map((e) => e.toString())
@@ -123,6 +161,7 @@ class WeatherService {
       precipitationProbability: currentRain,
       daily: forecast,
       fetchedAt: DateTime.now(),
+      utcOffsetSeconds: utcOffsetSeconds,
     );
   }
 }

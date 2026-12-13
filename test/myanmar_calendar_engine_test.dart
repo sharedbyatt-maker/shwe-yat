@@ -9,6 +9,7 @@ void main() {
       final wasoFull = MyanmarCalendarEngine.fromGregorian(DateTime(2026, 7, 29));
       expect(wasoFull.myanmarYear, 1388);
       expect(wasoFull.isWatatYear, isTrue);
+      expect(wasoFull.yearType, 2); // Big Watat
       expect(wasoFull.moonPhase, MyanmarMoonPhase.fullMoon);
       expect(wasoFull.isSabbath, isTrue);
       expect(wasoFull.fullLunarLabelMm, 'ဒုတိယဝါဆိုလပြည့်နေ့');
@@ -42,6 +43,40 @@ void main() {
       expect(dec24.moonPhase, MyanmarMoonPhase.fullMoon);
       expect(dec24.isSabbath, isTrue);
       expect(dec24.fullLunarLabelMm, 'နတ်တော်လပြည့်နေ့');
+    });
+
+    test('accurately returns Late Tagu (နှောင်းတန်ခူး) and Thingyan transitions', () {
+      // 18 Mar 2026: Late Tagu (13) in ME 1387
+      final mar18 = MyanmarCalendarEngine.fromGregorian(DateTime(2026, 3, 18));
+      expect(mar18.myanmarYear, 1387);
+      expect(mar18.monthIndex, 13);
+      expect(mar18.monthNameMm, 'နှောင်းတန်ခူး');
+
+      // 10 Apr 2026: Late Tagu (13) in ME 1387 (just before Thingyan)
+      final apr10_2026 =
+          MyanmarCalendarEngine.fromGregorian(DateTime(2026, 4, 10));
+      expect(apr10_2026.myanmarYear, 1387);
+      expect(apr10_2026.monthIndex, 13);
+      expect(apr10_2026.monthNameMm, 'နှောင်းတန်ခူး');
+
+      // 17 Apr 2026: Myanmar New Year transitions to ME 1388 (Kason / Tagu)
+      final apr17_2026 =
+          MyanmarCalendarEngine.fromGregorian(DateTime(2026, 4, 17));
+      expect(apr17_2026.myanmarYear, 1388);
+      expect(apr17_2026.monthIndex, lessThanOrEqualTo(2));
+
+      // 10 Apr 2027: Late Tagu (13) in ME 1388
+      final apr10_2027 =
+          MyanmarCalendarEngine.fromGregorian(DateTime(2027, 4, 10));
+      expect(apr10_2027.myanmarYear, 1388);
+      expect(apr10_2027.monthIndex, 13);
+      expect(apr10_2027.monthNameMm, 'နှောင်းတန်ခူး');
+
+      // 17 Apr 2027: Myanmar New Year transitions to ME 1389 (common year)
+      final apr17_2027 =
+          MyanmarCalendarEngine.fromGregorian(DateTime(2027, 4, 17));
+      expect(apr17_2027.myanmarYear, 1389);
+      expect(apr17_2027.isWatatYear, isFalse);
     });
 
     test('computes Yatyaza and Pyathada deterministically', () {

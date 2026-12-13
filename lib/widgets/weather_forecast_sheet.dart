@@ -4,6 +4,9 @@ import '../models/weather_data.dart';
 import '../theme/app_theme.dart';
 
 /// 7-Day Weather Forecast bottom sheet matching `docs/ui_prototype.html`.
+/// Compares each forecast day's `yyyy-MM-dd` against the city's current local
+/// date (never hardcoding index 0 as `'ယနေ့'`), drops past dates, and warns
+/// clearly when cached weather is > 24 hours old or > 7 days expired.
 class WeatherForecastSheet extends StatelessWidget {
   const WeatherForecastSheet({
     super.key,
@@ -22,8 +25,11 @@ class WeatherForecastSheet extends StatelessWidget {
   final VoidCallback onRefresh;
   final VoidCallback onChangeCity;
 
-  static String _dayLabelMm(DateTime date, int index) {
-    if (index == 0) return 'ယနေ့';
+  static String _dayLabelMm(DateTime date, DateTime cityToday) {
+    if (DateUtils.isSameDay(date, cityToday)) return 'ယနေ့';
+    if (DateUtils.isSameDay(date, cityToday.add(const Duration(days: 1)))) {
+      return 'မနက်ဖြန်';
+    }
     switch (date.weekday) {
       case DateTime.sunday:
         return 'တနင်္ဂနွေ';
@@ -54,6 +60,14 @@ class WeatherForecastSheet extends StatelessWidget {
         isDark ? ShweYatColors.borderDark : ShweYatColors.borderLight;
     final accentColor =
         isDark ? ShweYatColors.goldMuted : ShweYatColors.tealDeep;
+
+    final now = DateTime.now();
+    final isExpired = report?.isExpired(now) ?? false;
+    final isOutdated = report?.isOutdated(now) ?? false;
+    final upcomingDays =
+        (report != null && !isExpired) ? report!.upcomingDaily(now) : const <DailyForecast>[];
+    final cityToday = report?.cityLocalToday(now) ??
+        DateTime(now.year, now.month, now.day);
 
     return Container(
       decoration: BoxDecoration(
@@ -130,7 +144,7 @@ class WeatherForecastSheet extends StatelessWidget {
 
             const SizedBox(height: 10),
 
-            // Status bar: Last updated + Retry
+            // Status bar: Last updated + Force Refresh
             Row(
               children: [
                 Expanded(
@@ -175,9 +189,36 @@ class WeatherForecastSheet extends StatelessWidget {
               ],
             ),
 
+            // Outdated (>24h) warning banner
+            if (isOutdated && !isExpired) ...[
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD97706).withValues(
+                    alpha: isDark ? 0.18 : 0.12,
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: const Color(0xFFD97706).withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Text(
+                  'သတိပြုရန် — ဤမိုးလေဝသအချက်အလက်သည် ၂၄ နာရီကျော် ကြာမြင့်နေပါပြီ။ အင်တာနက်ဖွင့်၍ ပြန်လည်စစ်ဆေးပါ။',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: isDark
+                        ? const Color(0xFFFCD34D)
+                        : const Color(0xFF92400E),
+                  ),
+                ),
+              ),
+            ],
+
             const SizedBox(height: 10),
 
-            if (report == null || report!.daily.isEmpty)
+            if (report == null || isExpired || upcomingDays.isEmpty)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
@@ -194,10 +235,13 @@ class WeatherForecastSheet extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'မိုးလေဝသ အချက်အလက် မရရှိသေးပါ',
+                      isExpired
+                          ? 'မိုးလေဝသ မှတ်တမ်း သက်တမ်းကုန်နေပါသည်'
+                          : 'မိုးလေဝသ အချက်အလက် မရရှိသေးပါ',
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
+                      textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -218,10 +262,10 @@ class WeatherForecastSheet extends StatelessWidget {
               Flexible(
                 child: ListView.separated(
                   shrinkWrap: true,
-                  itemCount: report!.daily.length,
+                  itemCount: upcomingDays.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 8),
                   itemBuilder: (context, index) {
-                    final day = report!.daily[index];
+                    final day = upcomingDays[index];
                     final info = day.info;
                     return Container(
                       padding: const EdgeInsets.symmetric(
@@ -237,7 +281,7 @@ class WeatherForecastSheet extends StatelessWidget {
                           SizedBox(
                             width: 82,
                             child: Text(
-                              _dayLabelMm(day.date, index),
+                              _dayLabelMm(day.dateOnly, cityToday),
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 fontWeight: FontWeight.w700,
                                 color: theme.colorScheme.onSurface,

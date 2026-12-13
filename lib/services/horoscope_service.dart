@@ -123,10 +123,10 @@ class HoroscopeService {
     }
 
     final colorMap = colors[
-        _indexFor('${sign.id}_${dateKey}_color', colors.length)]
+        _indexFor('${sign.id}_${dateKey}_color_v2', colors.length)]
         as Map<String, dynamic>;
     final direction = directions[
-            _indexFor('${sign.id}_${dateKey}_direction', directions.length)]
+            _indexFor('${dateKey}_${sign.id}_dir_v2', directions.length)]
         .toString();
 
     return DailyHoroscope(

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'models/earthquake_event.dart';
 import 'models/user_profile.dart';
 import 'models/weather_data.dart';
@@ -123,12 +124,25 @@ class _ShweYatAppState extends State<ShweYatApp> {
   }
 
   Future<void> _bootstrap() async {
-    final profile = widget.initialProfile ?? await _prefs.loadProfile();
+    UserProfile profile;
+    try {
+      profile = widget.initialProfile ?? await _prefs.loadProfile();
+    } catch (_) {
+      profile = UserProfile(
+        onboardingCompleted: false,
+        sign: MyanmarSign.mon,
+        city: CityPreset.presets.first,
+        showLocalHolidays: true,
+      );
+    }
+
+    // Wrap each asset loader individually so one bad JSON never freezes startup.
     await Future.wait<void>([
-      _holidayService.load(),
-      _horoscopeService.load(),
-      _dreamService.load(),
+      _holidayService.load().catchError((_) {}),
+      _horoscopeService.load().catchError((_) {}),
+      _dreamService.load().catchError((_) {}),
     ]);
+
     final cachedWeather = await _weatherService.loadCachedWeather(profile.city);
     final cachedQuakes = await _earthquakeService.loadCached();
 
@@ -180,11 +194,17 @@ class _ShweYatAppState extends State<ShweYatApp> {
     }
   }
 
-  Future<void> _refreshWeatherFor(CityPreset city) async {
+  Future<void> _refreshWeatherFor(
+    CityPreset city, {
+    bool forceRefresh = false,
+  }) async {
     if (!mounted) return;
     setState(() => _weatherLoading = true);
 
-    final result = await _weatherService.fetchWeather(city);
+    final result = await _weatherService.fetchWeather(
+      city,
+      forceRefresh: forceRefresh,
+    );
     if (!mounted) return;
 
     if (_profile?.city.id != city.id) return;
@@ -245,6 +265,36 @@ class _ShweYatAppState extends State<ShweYatApp> {
     }
   }
 
+  Future<void> _handleClearLocalData() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.clear();
+    } catch (_) {
+      // Ignore storage errors.
+    }
+    final resetProfile = UserProfile(
+      onboardingCompleted: false,
+      sign: MyanmarSign.mon,
+      city: CityPreset.presets.first,
+      showLocalHolidays: true,
+      dailyHoroscopeReminder: false,
+      sabbathEveReminder: false,
+      weeklyHoroscopeReminder: false,
+    );
+    await _notifications.syncSchedules(resetProfile);
+    if (!mounted) return;
+    setState(() {
+      _profile = resetProfile.copyWith(
+        dailyHoroscopeReminder: true,
+        sabbathEveReminder: true,
+      );
+      _weather = null;
+      _weatherOfflineFallback = false;
+      _earthquakeSnapshot = null;
+      _earthquakeOfflineFallback = false;
+    });
+  }
+
   ThemeMode _resolveThemeMode(AppThemeMode mode) {
     switch (mode) {
       case AppThemeMode.system:
@@ -296,10 +346,12 @@ class _ShweYatAppState extends State<ShweYatApp> {
                   weather: _weather,
                   weatherLoading: _weatherLoading,
                   weatherOfflineFallback: _weatherOfflineFallback,
-                  onRefreshWeather: () => _refreshWeatherFor(profile.city),
+                  onRefreshWeather: () =>
+                      _refreshWeatherFor(profile.city, forceRefresh: true),
                   onUpdateProfile: _handleProfileUpdate,
                   onRequestNotificationPermission:
                       _notifications.requestPermissions,
+                  onClearLocalData: _handleClearLocalData,
                   externalTabIndex: _externalTabIndex,
                   externalTabToken: _externalTabToken,
                   externalHoroscopeSubTab: _externalHoroscopeSubTab,

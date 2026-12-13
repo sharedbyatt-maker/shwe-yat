@@ -5,49 +5,79 @@ import 'package:shwe_yat/services/analytics_service.dart';
 import 'package:shwe_yat/services/missing_dream_logger.dart';
 
 void main() {
-  group('AdService frequency cap & daily Yadaya persistence', () {
-    test('enforces >= 4 tab switches AND >= 3 minute cooldown', () {
+  group('AdService pacing rules & daily Yadaya persistence', () {
+    test('enforces 3-min session warmup, >=6 switches, 5-min cooldown, max 4/day', () {
       final adService = AdService();
-      final t0 = DateTime(2026, 12, 13, 10, 0);
+      final sessionStart = DateTime(2026, 12, 13, 10, 0);
 
-      // Fewer than 4 switches -> never show
+      // Session < 3 minutes -> blocked even with 6 switches
       expect(
         adService.shouldShowInterstitialNow(
-          switchCount: 3,
+          switchCount: 6,
           lastShownAt: null,
-          now: t0,
+          now: sessionStart.add(const Duration(minutes: 2)),
+          sessionStartedAt: sessionStart,
         ),
         isFalse,
       );
 
-      // 4th switch, never shown -> allowed
-      expect(
-        adService.shouldShowInterstitialNow(
-          switchCount: 4,
-          lastShownAt: null,
-          now: t0,
-        ),
-        isTrue,
-      );
-
-      // Shown 2 minutes ago -> blocked even with 5 switches
+      // Session >= 3 min, < 6 switches -> blocked
       expect(
         adService.shouldShowInterstitialNow(
           switchCount: 5,
-          lastShownAt: t0,
-          now: t0.add(const Duration(minutes: 2)),
+          lastShownAt: null,
+          now: sessionStart.add(const Duration(minutes: 3)),
+          sessionStartedAt: sessionStart,
         ),
         isFalse,
       );
 
-      // Shown 3 minutes ago with >= 4 switches -> allowed
+      // Session >= 3 min, >= 6 switches, first ad -> allowed
+      final firstShow = sessionStart.add(const Duration(minutes: 3));
       expect(
         adService.shouldShowInterstitialNow(
-          switchCount: 4,
-          lastShownAt: t0,
-          now: t0.add(const Duration(minutes: 3)),
+          switchCount: 6,
+          lastShownAt: null,
+          now: firstShow,
+          sessionStartedAt: sessionStart,
         ),
         isTrue,
+      );
+
+      // Cooldown < 5 min -> blocked
+      expect(
+        adService.shouldShowInterstitialNow(
+          switchCount: 7,
+          lastShownAt: firstShow,
+          now: firstShow.add(const Duration(minutes: 4)),
+          sessionStartedAt: sessionStart,
+          dailyShownCount: 1,
+        ),
+        isFalse,
+      );
+
+      // Cooldown >= 5 min, dailyShownCount < 4 -> allowed
+      expect(
+        adService.shouldShowInterstitialNow(
+          switchCount: 6,
+          lastShownAt: firstShow,
+          now: firstShow.add(const Duration(minutes: 5)),
+          sessionStartedAt: sessionStart,
+          dailyShownCount: 3,
+        ),
+        isTrue,
+      );
+
+      // Daily cap reached (4/day) -> blocked
+      expect(
+        adService.shouldShowInterstitialNow(
+          switchCount: 10,
+          lastShownAt: firstShow,
+          now: firstShow.add(const Duration(minutes: 30)),
+          sessionStartedAt: sessionStart,
+          dailyShownCount: 4,
+        ),
+        isFalse,
       );
     });
 
