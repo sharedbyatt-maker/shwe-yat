@@ -180,6 +180,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _update(_profile.copyWith(sabbathEveReminder: enabled));
                   },
                 ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  value: _profile.weeklyHoroscopeReminder,
+                  activeThumbColor: accentColor,
+                  title: const Text(
+                    'တစ်ပတ်စာ ဟောစာတမ်း သတိပေးချက်',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'တနင်္ဂနွေနေ့ ည ၇:၀၀ တွင် အသိပေးမည်',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  onChanged: (enabled) async {
+                    if (enabled) {
+                      await widget.onRequestNotificationPermission();
+                    }
+                    _update(_profile.copyWith(weeklyHoroscopeReminder: enabled));
+                  },
+                ),
               ],
             ),
           ),

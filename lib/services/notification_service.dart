@@ -20,10 +20,12 @@ class NotificationService {
   bool _initialized = false;
 
   static const int _dailyHoroscopeId = 100;
+  static const int _weeklyHoroscopeId = 101;
   static const int _sabbathBaseId = 200;
   static const int _maxSabbathSlots = 12;
 
   static const String payloadHoroscope = 'horoscope';
+  static const String payloadWeeklyHoroscope = 'weekly_horoscope';
   static const String payloadCalendar = 'calendar';
 
   static const AndroidNotificationDetails _horoscopeAndroidDetails =
@@ -116,6 +118,7 @@ class NotificationService {
     try {
       // Clear previous schedules cleanly.
       await _plugin.cancel(id: _dailyHoroscopeId);
+      await _plugin.cancel(id: _weeklyHoroscopeId);
       for (var i = 0; i < _maxSabbathSlots; i++) {
         await _plugin.cancel(id: _sabbathBaseId + i);
       }
@@ -151,7 +154,37 @@ class NotificationService {
         );
       }
 
-      // 2. Eve-of-Sabbath / Full Moon Reminders at 6:00 PM for next 30 days
+      // 2. Optional Sunday 7:00 PM Weekly Horoscope Reminder
+      if (profile.weeklyHoroscopeReminder) {
+        final daysUntilSunday = (DateTime.sunday - now.weekday) % 7;
+        var nextSunday = tz.TZDateTime(
+          tz.local,
+          now.year,
+          now.month,
+          now.day + daysUntilSunday,
+          19,
+          0,
+        );
+        if (!nextSunday.isAfter(now)) {
+          nextSunday = nextSunday.add(const Duration(days: 7));
+        }
+
+        await _plugin.zonedSchedule(
+          id: _weeklyHoroscopeId,
+          title: 'ရွှေရက် • တစ်ပတ်စာ ဟောစာတမ်း',
+          body: 'လာမည့်အပတ်စာ ဟောစာတမ်း ရောက်ပါပြီ',
+          scheduledDate: nextSunday,
+          notificationDetails: const NotificationDetails(
+            android: _horoscopeAndroidDetails,
+            iOS: DarwinNotificationDetails(),
+          ),
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+          payload: payloadWeeklyHoroscope,
+        );
+      }
+
+      // 3. Eve-of-Sabbath / Full Moon Reminders at 6:00 PM for next 30 days
       if (profile.sabbathEveReminder) {
         var slot = 0;
         for (var offset = 1; offset <= 30 && slot < _maxSabbathSlots; offset++) {

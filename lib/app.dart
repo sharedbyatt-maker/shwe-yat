@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'models/user_profile.dart';
 import 'models/weather_data.dart';
+import 'screens/horoscope_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
 import 'services/ad_service.dart';
@@ -64,6 +65,8 @@ class _ShweYatAppState extends State<ShweYatApp> {
 
   int? _externalTabIndex;
   int _externalTabToken = 0;
+  HoroscopeSubTab? _externalHoroscopeSubTab;
+  int _externalHoroscopeSubTabToken = 0;
 
   @override
   void initState() {
@@ -89,8 +92,13 @@ class _ShweYatAppState extends State<ShweYatApp> {
 
   void _routeNotificationPayload(String payload) {
     int? targetTab;
+    HoroscopeSubTab? targetSubTab;
     if (payload == NotificationService.payloadHoroscope) {
       targetTab = 2;
+      targetSubTab = HoroscopeSubTab.today;
+    } else if (payload == NotificationService.payloadWeeklyHoroscope) {
+      targetTab = 2;
+      targetSubTab = HoroscopeSubTab.weekly;
     } else if (payload == NotificationService.payloadCalendar) {
       targetTab = 1;
     }
@@ -98,6 +106,10 @@ class _ShweYatAppState extends State<ShweYatApp> {
       setState(() {
         _externalTabIndex = targetTab;
         _externalTabToken++;
+        if (targetSubTab != null) {
+          _externalHoroscopeSubTab = targetSubTab;
+          _externalHoroscopeSubTabToken++;
+        }
       });
     }
   }
@@ -191,7 +203,8 @@ class _ShweYatAppState extends State<ShweYatApp> {
         previous?.dailyHoroscopeReminder != updated.dailyHoroscopeReminder ||
         previous?.morningReminderHour != updated.morningReminderHour ||
         previous?.morningReminderMinute != updated.morningReminderMinute ||
-        previous?.sabbathEveReminder != updated.sabbathEveReminder;
+        previous?.sabbathEveReminder != updated.sabbathEveReminder ||
+        previous?.weeklyHoroscopeReminder != updated.weeklyHoroscopeReminder;
 
     if (notificationPrefsChanged && updated.onboardingCompleted) {
       await _notifications.syncSchedules(updated);
@@ -259,6 +272,8 @@ class _ShweYatAppState extends State<ShweYatApp> {
                       _notifications.requestPermissions,
                   externalTabIndex: _externalTabIndex,
                   externalTabToken: _externalTabToken,
+                  externalHoroscopeSubTab: _externalHoroscopeSubTab,
+                  externalHoroscopeSubTabToken: _externalHoroscopeSubTabToken,
                 )
               : OnboardingScreen(
                   initialProfile: profile,

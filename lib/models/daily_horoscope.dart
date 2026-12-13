@@ -1,11 +1,14 @@
 import 'package:flutter/services.dart';
+import '../core/baydin/baydin_engine.dart';
 import 'user_profile.dart';
 
-/// Immutable daily horoscope computed 100% offline via deterministic FNV-1a.
+/// Immutable daily horoscope computed 100% offline via traditional Myanmar
+/// planetary alignment (`BaydinEngine`) + deterministic FNV-1a selection.
 class DailyHoroscope {
   const DailyHoroscope({
     required this.sign,
     required this.date,
+    required this.alignment,
     required this.starRating,
     required this.summary,
     required this.work,
@@ -21,8 +24,9 @@ class DailyHoroscope {
 
   final MyanmarSign sign;
   final DateTime date;
+  final DailyPlanetaryAlignment alignment;
 
-  /// 3 to 5 stars.
+  /// Driven by planetary alignment: 5 = Friend/Harmony, 4 = Neutral, 3 = Caution/Enemy.
   final int starRating;
 
   final String summary;
@@ -37,7 +41,7 @@ class DailyHoroscope {
   final String disclaimer;
 
   String buildShareText({required String myanmarDateLabel}) {
-    return 'ရွှေရက် ဟောစာတမ်း (${sign.fullNameMm})\n'
+    return 'ရွှေရက် ဟောစာတမ်း (${sign.fullNameMm} • ${alignment.badgeMm})\n'
         '$myanmarDateLabel\n\n'
         '$summary\n\n'
         'ကံကောင်းအရောင်: $luckyColorNameMm • လာဘ်အရပ်: $luckyDirectionMm\n'

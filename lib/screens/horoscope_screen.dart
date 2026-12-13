@@ -1,17 +1,32 @@
 import 'package:material_ui/material_ui.dart';
+import '../core/baydin/baydin_engine.dart';
+import '../models/daily_horoscope.dart';
 import '../models/user_profile.dart';
 import '../services/ad_service.dart';
 import '../services/analytics_service.dart';
 import '../services/horoscope_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/baydin/compatibility_view.dart';
+import '../widgets/baydin/mahabote_view.dart';
+import '../widgets/baydin/weekly_view.dart';
 import '../widgets/share_card_modal.dart';
 
-/// Horoscope Tab:
-/// - Scrollable 8-sign pill selector (defaults to user's saved birth-day sign)
-/// - Hero card with star rating (3-5), summary, lucky color, lucky direction
-/// - 4 detail cards (work, money, health, love)
-/// - Rewarded Ad Yadaya unlock (persisted once per `yyyy-MM-dd`)
-/// - 4:5 Share Card button & policy disclaimer footer
+/// Top sub-sections inside the `ဟောစာတမ်း` Pro Suite.
+enum HoroscopeSubTab {
+  today('ယနေ့'),
+  weekly('တစ်ပတ်စာ'),
+  mahabote('မဟာဘုတ်'),
+  compatibility('တွဲဖက်');
+
+  const HoroscopeSubTab(this.labelMm);
+  final String labelMm;
+}
+
+/// Complete Offline Myanmar Baydin & Horoscope Pro Suite:
+/// - `ယနေ့`: Authentic planetary alignment badge + tone-matched daily reading + Rewarded Yadaya + 4:5 Share Card
+/// - `တစ်ပတ်စာ`: Deterministic ISO-week outlook + best day of the week
+/// - `မဟာဘုတ်`: Traditional 7-house Mahabote calculator & diagram
+/// - `တွဲဖက်`: Day-sign Love & Business compatibility checker + 4:5 Share Card
 class HoroscopeScreen extends StatefulWidget {
   const HoroscopeScreen({
     super.key,
@@ -19,12 +34,16 @@ class HoroscopeScreen extends StatefulWidget {
     required this.horoscopeService,
     required this.adService,
     required this.analytics,
+    this.externalSubTab,
+    this.externalSubTabToken = 0,
   });
 
   final UserProfile profile;
   final HoroscopeService horoscopeService;
   final AdService adService;
   final AnalyticsService analytics;
+  final HoroscopeSubTab? externalSubTab;
+  final int externalSubTabToken;
 
   @override
   State<HoroscopeScreen> createState() => _HoroscopeScreenState();
@@ -32,6 +51,7 @@ class HoroscopeScreen extends StatefulWidget {
 
 class _HoroscopeScreenState extends State<HoroscopeScreen> {
   late MyanmarSign _viewedSign;
+  HoroscopeSubTab _subTab = HoroscopeSubTab.today;
   bool _yadayaUnlockedToday = false;
   bool _isUnlocking = false;
 
@@ -39,6 +59,9 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
   void initState() {
     super.initState();
     _viewedSign = widget.profile.sign;
+    if (widget.externalSubTab != null) {
+      _subTab = widget.externalSubTab!;
+    }
     _loadDailyUnlockState();
   }
 
@@ -54,6 +77,10 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.profile.sign != widget.profile.sign) {
       _viewedSign = widget.profile.sign;
+    }
+    if (widget.externalSubTabToken != oldWidget.externalSubTabToken &&
+        widget.externalSubTab != null) {
+      setState(() => _subTab = widget.externalSubTab!);
     }
   }
 
@@ -108,354 +135,136 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
       _viewedSign,
       DateTime.now(),
     );
-    final isYadayaUnlocked = _yadayaUnlockedToday;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top Header + Share Card Button
+          // Top Header + Share Card Button (on Daily tab)
           Row(
             children: [
               Expanded(
                 child: Text(
-                  'နေ့စဉ် ဟောစာတမ်း',
+                  'ဗေဒင်နှင့် ဟောစာတမ်း',
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-              FilledButton.icon(
-                onPressed: () => ShareCardModal.show(
-                  context,
-                  horoscope: horoscope,
-                  analytics: widget.analytics,
-                ),
-                style: FilledButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
+              if (_subTab == HoroscopeSubTab.today)
+                FilledButton.icon(
+                  onPressed: () => ShareCardModal.show(
+                    context,
+                    horoscope: horoscope,
+                    analytics: widget.analytics,
                   ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+                  style: FilledButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 8,
+                    ),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.share_rounded, size: 15),
+                  label: const Text(
+                    'Share',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ),
-                icon: const Icon(Icons.share_rounded, size: 15),
-                label: const Text(
-                  'Share Card',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                ),
-              ),
             ],
           ),
 
           const SizedBox(height: 12),
 
-          // Scrollable 8-Sign Pill Selector
-          SizedBox(
-            height: 38,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: MyanmarSign.values.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, idx) {
-                final sign = MyanmarSign.values[idx];
-                final selected = sign == _viewedSign;
-                return ChoiceChip(
-                  label: Text(sign.nameMm),
-                  selected: selected,
-                  onSelected: (_) {
-                    setState(() => _viewedSign = sign);
-                    widget.analytics.logHoroscopeViewed(sign.id);
-                  },
-                  selectedColor: ShweYatColors.tealDeep,
-                  showCheckmark: false,
-                  labelStyle: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: selected
-                        ? Colors.white
-                        : theme.colorScheme.onSurface,
-                  ),
-                  side: BorderSide(
-                    color: selected
-                        ? ShweYatColors.tealDeep
-                        : (isDark
-                            ? ShweYatColors.borderDark
-                            : ShweYatColors.borderLight),
-                  ),
-                );
-              },
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          // Hero Sign Summary Card
+          // 4-Tab Top Segmented Control: ယနေ့ | တစ်ပတ်စာ | မဟာဘုတ် | တွဲဖက်
           Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [ShweYatColors.tealDeep, ShweYatColors.tealDark],
-              ),
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: ShweYatColors.tealDark.withValues(alpha: 0.2),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        horoscope.sign.fullNameMm,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
-                      ),
-                    ),
-                    Row(
-                      children: List<Widget>.generate(5, (i) {
-                        final filled = i < horoscope.starRating;
-                        return Icon(
-                          Icons.star_rounded,
-                          size: 16,
-                          color: filled
-                              ? ShweYatColors.goldMuted
-                              : ShweYatColors.goldMuted
-                                  .withValues(alpha: 0.28),
-                        );
-                      }),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  horoscope.summary,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.white.withValues(alpha: 0.94),
-                    height: 1.55,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.only(top: 10),
-                  decoration: BoxDecoration(
-                    border: Border(
-                      top: BorderSide(
-                        color: Colors.white.withValues(alpha: 0.16),
-                      ),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Flexible(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 14,
-                              height: 14,
-                              decoration: BoxDecoration(
-                                color: horoscope.luckyColor,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: Colors.white54),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                horoscope.luckyColorNameMm,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: ShweYatColors.goldSoft,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.explore_outlined,
-                            size: 14,
-                            color: ShweYatColors.goldSoft,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'လာဘ်အရပ်: ${horoscope.luckyDirectionMm}',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: ShweYatColors.goldSoft,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          // 4 Life Category Detail Cards
-          _CategoryCard(
-            icon: Icons.work_outline_rounded,
-            title: 'အလုပ်အကိုင်',
-            text: horoscope.work,
-          ),
-          const SizedBox(height: 10),
-          _CategoryCard(
-            icon: Icons.account_balance_wallet_outlined,
-            title: 'ငွေကြေး',
-            text: horoscope.money,
-          ),
-          const SizedBox(height: 10),
-          _CategoryCard(
-            icon: Icons.favorite_border_rounded,
-            title: 'ကျန်းမာရေး',
-            text: horoscope.health,
-          ),
-          const SizedBox(height: 10),
-          _CategoryCard(
-            icon: Icons.people_outline_rounded,
-            title: 'ဆက်ဆံရေး / အချစ်ရေး',
-            text: horoscope.love,
-          ),
-
-          const SizedBox(height: 14),
-
-          // Unlockable Yadaya Card (Week 5 Rewarded Ad Hook)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: isDark
-                  ? ShweYatColors.goldMuted.withValues(alpha: 0.10)
-                  : ShweYatColors.goldSoft.withValues(alpha: 0.48),
-              borderRadius: BorderRadius.circular(18),
+              color: isDark ? ShweYatColors.cardDark : Colors.white,
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: ShweYatColors.goldMuted.withValues(alpha: 0.65),
-                width: 1.5,
+                color: isDark
+                    ? ShweYatColors.borderDark
+                    : ShweYatColors.borderLight,
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.local_fire_department_rounded,
-                      size: 18,
-                      color: ShweYatColors.goldMuted,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        'ယနေ့ ယတြာ အကြံပြုချက်',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: isDark
-                              ? ShweYatColors.goldMuted
-                              : ShweYatColors.textPrimaryLight,
-                        ),
-                      ),
-                    ),
-                    Container(
+            child: Row(
+              children: HoroscopeSubTab.values.map((tab) {
+                final selected = tab == _subTab;
+                return Expanded(
+                  child: InkWell(
+                    onTap: () => setState(() => _subTab = tab),
+                    borderRadius: BorderRadius.circular(10),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
+                        vertical: 8,
+                        horizontal: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: isDark ? ShweYatColors.cardDark : Colors.white,
-                        borderRadius: BorderRadius.circular(99),
+                        color: selected
+                            ? ShweYatColors.tealDeep
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(
-                        isYadayaUnlocked ? 'ဖွင့်ပြီး' : 'Rewarded Ad',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                if (isYadayaUnlocked)
-                  Text(
-                    horoscope.yadaya,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  )
-                else ...[
-                  Text(
-                    'ယနေ့အတွက် အထူးယတြာ အသေးစိတ်ကို ကြည့်ရန် ကြော်ငြာတိုတစ်ခု ကြည့်ရှုပါ။',
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: _isUnlocking ? null : _handleUnlockYadaya,
-                      style: FilledButton.styleFrom(
-                        backgroundColor: ShweYatColors.goldMuted,
-                        foregroundColor: const Color(0xFF1C1917),
-                      ),
-                      icon: _isUnlocking
-                          ? const SizedBox(
-                              width: 15,
-                              height: 15,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Color(0xFF1C1917),
-                              ),
-                            )
-                          : const Icon(Icons.play_circle_outline_rounded,
-                              size: 18),
-                      label: Text(
-                        _isUnlocking
-                            ? 'ကြော်ငြာဖွင့်နေပါသည်...'
-                            : 'ကြော်ငြာကြည့်ပြီး ယတြာဖတ်မည်',
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w700,
+                      alignment: Alignment.center,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          tab.labelMm,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w500,
+                            color: selected
+                                ? Colors.white
+                                : theme.textTheme.bodySmall?.color,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ],
-              ],
+                );
+              }).toList(),
             ),
           ),
+
+          const SizedBox(height: 14),
+
+          // Active Sub-Section Content
+          switch (_subTab) {
+            HoroscopeSubTab.today => _buildTodayContent(
+                context: context,
+                theme: theme,
+                isDark: isDark,
+                horoscope: horoscope,
+              ),
+            HoroscopeSubTab.weekly => WeeklyView(
+                viewedSign: _viewedSign,
+                horoscopeService: widget.horoscopeService,
+                onSelectSign: (sign) {
+                  setState(() => _viewedSign = sign);
+                  widget.analytics.logHoroscopeViewed(sign.id);
+                },
+              ),
+            HoroscopeSubTab.mahabote => MahaboteView(
+                profile: widget.profile,
+              ),
+            HoroscopeSubTab.compatibility => CompatibilityView(
+                profile: widget.profile,
+                analytics: widget.analytics,
+              ),
+          },
 
           const SizedBox(height: 16),
 
-          // Required Policy Disclaimer Footer
+          // Mandatory Policy Disclaimer Footer
           Center(
             child: Text(
               'မှတ်ချက် — ဟောစာတမ်းများသည် ဖျော်ဖြေရေးနှင့် အကြံပြုချက်အတွက်သာ ဖြစ်ပါသည်။',
@@ -465,6 +274,363 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildTodayContent({
+    required BuildContext context,
+    required ThemeData theme,
+    required bool isDark,
+    required DailyHoroscope horoscope,
+  }) {
+    final alignment = horoscope.alignment;
+    final badgeBg = switch (alignment.relation) {
+      PlanetaryRelation.innerFriend ||
+      PlanetaryRelation.harmonyPair =>
+        ShweYatColors.goldMuted,
+      PlanetaryRelation.innerEnemy => ShweYatColors.rose,
+      PlanetaryRelation.neutral => Colors.white.withValues(alpha: 0.18),
+    };
+    final badgeFg = switch (alignment.relation) {
+      PlanetaryRelation.innerFriend ||
+      PlanetaryRelation.harmonyPair =>
+        const Color(0xFF1C1917),
+      PlanetaryRelation.innerEnemy => Colors.white,
+      PlanetaryRelation.neutral => ShweYatColors.goldSoft,
+    };
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Scrollable 8-Sign Pill Selector
+        SizedBox(
+          height: 38,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: MyanmarSign.values.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, idx) {
+              final sign = MyanmarSign.values[idx];
+              final selected = sign == _viewedSign;
+              return ChoiceChip(
+                label: Text(sign.nameMm),
+                selected: selected,
+                onSelected: (_) {
+                  setState(() => _viewedSign = sign);
+                  widget.analytics.logHoroscopeViewed(sign.id);
+                },
+                selectedColor: ShweYatColors.tealDeep,
+                showCheckmark: false,
+                labelStyle: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color:
+                      selected ? Colors.white : theme.colorScheme.onSurface,
+                ),
+                side: BorderSide(
+                  color: selected
+                      ? ShweYatColors.tealDeep
+                      : (isDark
+                          ? ShweYatColors.borderDark
+                          : ShweYatColors.borderLight),
+                ),
+              );
+            },
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        // Hero Sign Summary Card with Planetary Relationship Badge
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [ShweYatColors.tealDeep, ShweYatColors.tealDark],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: ShweYatColors.tealDark.withValues(alpha: 0.2),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      horoscope.sign.fullNameMm,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                  Row(
+                    children: List<Widget>.generate(5, (i) {
+                      final filled = i < horoscope.starRating;
+                      return Icon(
+                        Icons.star_rounded,
+                        size: 16,
+                        color: filled
+                            ? ShweYatColors.goldMuted
+                            : ShweYatColors.goldMuted.withValues(alpha: 0.28),
+                      );
+                    }),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      alignment.pairNameMm.isNotEmpty
+                          ? '${alignment.badgeMm} • ${alignment.pairNameMm}'
+                          : alignment.badgeMm,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: badgeFg,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                horoscope.summary,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Colors.white.withValues(alpha: 0.94),
+                  height: 1.55,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.only(top: 10),
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.16),
+                    ),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(
+                              color: horoscope.luckyColor,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white54),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              horoscope.luckyColorNameMm,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: ShweYatColors.goldSoft,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.explore_outlined,
+                            size: 14,
+                            color: ShweYatColors.goldSoft,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              'လာဘ်အရပ်: ${horoscope.luckyDirectionMm}',
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: ShweYatColors.goldSoft,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+
+        const SizedBox(height: 14),
+
+        _CategoryCard(
+          icon: Icons.work_outline_rounded,
+          title: 'အလုပ်အကိုင်',
+          text: horoscope.work,
+        ),
+        const SizedBox(height: 10),
+        _CategoryCard(
+          icon: Icons.account_balance_wallet_outlined,
+          title: 'ငွေကြေး',
+          text: horoscope.money,
+        ),
+        const SizedBox(height: 10),
+        _CategoryCard(
+          icon: Icons.favorite_border_rounded,
+          title: 'ကျန်းမာရေး',
+          text: horoscope.health,
+        ),
+        const SizedBox(height: 10),
+        _CategoryCard(
+          icon: Icons.people_outline_rounded,
+          title: 'ဆက်ဆံရေး / အချစ်ရေး',
+          text: horoscope.love,
+        ),
+
+        const SizedBox(height: 14),
+
+        // Rewarded Ad Yadaya Unlock Card
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: isDark
+                ? ShweYatColors.goldMuted.withValues(alpha: 0.10)
+                : ShweYatColors.goldSoft.withValues(alpha: 0.48),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: ShweYatColors.goldMuted.withValues(alpha: 0.65),
+              width: 1.5,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.local_fire_department_rounded,
+                    size: 18,
+                    color: ShweYatColors.goldMuted,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'ယနေ့ ယတြာ အကြံပြုချက်',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: isDark
+                            ? ShweYatColors.goldMuted
+                            : ShweYatColors.textPrimaryLight,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isDark ? ShweYatColors.cardDark : Colors.white,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: Text(
+                      _yadayaUnlockedToday ? 'ဖွင့်ပြီး' : 'Rewarded Ad',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (_yadayaUnlockedToday)
+                Text(
+                  horoscope.yadaya,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                  ),
+                )
+              else ...[
+                Text(
+                  'ယနေ့အတွက် အထူးယတြာ အသေးစိတ်ကို ကြည့်ရန် ကြော်ငြာတိုတစ်ခု ကြည့်ရှုပါ။',
+                  style: theme.textTheme.bodySmall,
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: _isUnlocking ? null : _handleUnlockYadaya,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: ShweYatColors.goldMuted,
+                      foregroundColor: const Color(0xFF1C1917),
+                    ),
+                    icon: _isUnlocking
+                        ? const SizedBox(
+                            width: 15,
+                            height: 15,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Color(0xFF1C1917),
+                            ),
+                          )
+                        : const Icon(Icons.play_circle_outline_rounded,
+                            size: 18),
+                    label: Text(
+                      _isUnlocking
+                          ? 'ကြော်ငြာဖွင့်နေပါသည်...'
+                          : 'ကြော်ငြာကြည့်ပြီး ယတြာဖတ်မည်',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

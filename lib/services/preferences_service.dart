@@ -15,6 +15,8 @@ class PreferencesService {
   static const String _keyMorningHour = 'morning_reminder_hour';
   static const String _keyMorningMinute = 'morning_reminder_minute';
   static const String _keySabbathEveReminder = 'sabbath_eve_reminder';
+  static const String _keyWeeklyHoroscopeReminder =
+      'weekly_horoscope_reminder';
 
   Future<UserProfile> loadProfile() async {
     final prefs = await SharedPreferences.getInstance();
@@ -53,6 +55,8 @@ class PreferencesService {
     final morningHour = prefs.getInt(_keyMorningHour) ?? 7;
     final morningMinute = prefs.getInt(_keyMorningMinute) ?? 0;
     final sabbathEveReminder = prefs.getBool(_keySabbathEveReminder) ?? true;
+    final weeklyHoroscopeReminder =
+        prefs.getBool(_keyWeeklyHoroscopeReminder) ?? false;
 
     return UserProfile(
       onboardingCompleted: onboardingCompleted,
@@ -65,6 +69,7 @@ class PreferencesService {
       morningReminderHour: morningHour,
       morningReminderMinute: morningMinute,
       sabbathEveReminder: sabbathEveReminder,
+      weeklyHoroscopeReminder: weeklyHoroscopeReminder,
     );
   }
 
@@ -90,5 +95,9 @@ class PreferencesService {
     await prefs.setInt(_keyMorningHour, profile.morningReminderHour);
     await prefs.setInt(_keyMorningMinute, profile.morningReminderMinute);
     await prefs.setBool(_keySabbathEveReminder, profile.sabbathEveReminder);
+    await prefs.setBool(
+      _keyWeeklyHoroscopeReminder,
+      profile.weeklyHoroscopeReminder,
+    );
   }
 }

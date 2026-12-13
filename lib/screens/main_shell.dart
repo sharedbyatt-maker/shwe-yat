@@ -36,6 +36,8 @@ class MainShell extends StatefulWidget {
     required this.onRequestNotificationPermission,
     this.externalTabIndex,
     this.externalTabToken = 0,
+    this.externalHoroscopeSubTab,
+    this.externalHoroscopeSubTabToken = 0,
   });
 
   final UserProfile profile;
@@ -55,6 +57,8 @@ class MainShell extends StatefulWidget {
   /// Optional tab index pushed by notification tap deep-linking.
   final int? externalTabIndex;
   final int externalTabToken;
+  final HoroscopeSubTab? externalHoroscopeSubTab;
+  final int externalHoroscopeSubTabToken;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -158,6 +162,8 @@ class _MainShellState extends State<MainShell> {
         horoscopeService: widget.horoscopeService,
         adService: widget.adService,
         analytics: widget.analytics,
+        externalSubTab: widget.externalHoroscopeSubTab,
+        externalSubTabToken: widget.externalHoroscopeSubTabToken,
       ),
       DreamsScreen(
         dreamService: widget.dreamService,

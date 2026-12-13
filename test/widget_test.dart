@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shwe_yat/app.dart';
 import 'package:shwe_yat/models/user_profile.dart';
 import 'package:shwe_yat/services/dream_service.dart';
+import 'package:shwe_yat/services/horoscope_service.dart';
 
 void main() {
   testWidgets('Onboarding renders and transitions to 4-tab MainShell',
@@ -13,11 +14,17 @@ void main() {
     await dreamService.load(
       rawJsonOverride: File('assets/data/dreams.json').readAsStringSync(),
     );
+    final horoscopeService = HoroscopeService();
+    await horoscopeService.load(
+      rawJsonOverride:
+          File('assets/data/horoscope_templates.json').readAsStringSync(),
+    );
 
     await tester.pumpWidget(
       ShweYatApp(
         enableNetworkOnBoot: false,
         dreamService: dreamService,
+        horoscopeService: horoscopeService,
         initialProfile: UserProfile(
           onboardingCompleted: false,
           sign: MyanmarSign.mon,
