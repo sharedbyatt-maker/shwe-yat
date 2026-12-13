@@ -1,15 +1,21 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'analytics_service.dart';
 
 /// Logs zero-result dream search queries locally in `shared_preferences`
-/// (ready to forward to analytics in Week 5).
+/// and forwards them to [AnalyticsService].
 class MissingDreamLogger {
+  MissingDreamLogger({this.analytics});
+
+  final AnalyticsService? analytics;
   static const String _storageKey = 'missing_dream_queries_v1';
   static const int _maxStoredQueries = 200;
 
   Future<void> logQuery(String query) async {
     final normalized = query.trim().toLowerCase();
     if (normalized.length < 2) return;
+
+    await analytics?.logDreamZeroResult(normalized);
 
     try {
       final prefs = await SharedPreferences.getInstance();

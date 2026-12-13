@@ -3,6 +3,8 @@ import 'models/user_profile.dart';
 import 'models/weather_data.dart';
 import 'screens/main_shell.dart';
 import 'screens/onboarding_screen.dart';
+import 'services/ad_service.dart';
+import 'services/analytics_service.dart';
 import 'services/dream_service.dart';
 import 'services/holiday_service.dart';
 import 'services/home_widget_sync_service.dart';
@@ -22,6 +24,8 @@ class ShweYatApp extends StatefulWidget {
     this.weatherService,
     this.homeWidgetSyncService,
     this.notificationService,
+    this.adService,
+    this.analyticsService,
     this.enableNetworkOnBoot = true,
   });
 
@@ -32,6 +36,8 @@ class ShweYatApp extends StatefulWidget {
   final WeatherService? weatherService;
   final HomeWidgetSyncService? homeWidgetSyncService;
   final NotificationService? notificationService;
+  final AdService? adService;
+  final AnalyticsService? analyticsService;
   final bool enableNetworkOnBoot;
 
   @override
@@ -40,17 +46,20 @@ class ShweYatApp extends StatefulWidget {
 
 class _ShweYatAppState extends State<ShweYatApp> {
   final PreferencesService _prefs = PreferencesService();
+  late final AnalyticsService _analytics;
   late final HolidayService _holidayService;
   late final HoroscopeService _horoscopeService;
   late final DreamService _dreamService;
   late final WeatherService _weatherService;
   late final HomeWidgetSyncService _widgetSync;
   late final NotificationService _notifications;
+  late final AdService _adService;
 
   UserProfile? _profile;
   WeatherReport? _weather;
   bool _weatherLoading = false;
   bool _weatherOfflineFallback = false;
+  bool _adsReady = false;
   bool _ready = false;
 
   int? _externalTabIndex;
@@ -59,13 +68,23 @@ class _ShweYatAppState extends State<ShweYatApp> {
   @override
   void initState() {
     super.initState();
+    _analytics = widget.analyticsService ?? LocalAnalyticsService();
     _holidayService = widget.holidayService ?? HolidayService();
     _horoscopeService = widget.horoscopeService ?? HoroscopeService();
-    _dreamService = widget.dreamService ?? DreamService();
+    _dreamService = widget.dreamService ?? DreamService(analytics: _analytics);
     _weatherService = widget.weatherService ?? WeatherService();
     _widgetSync = widget.homeWidgetSyncService ?? const HomeWidgetSyncService();
     _notifications = widget.notificationService ?? NotificationService();
+    _adService = widget.adService ?? AdService();
     _bootstrap();
+  }
+
+  @override
+  void dispose() {
+    if (widget.adService == null) {
+      _adService.dispose();
+    }
+    super.dispose();
   }
 
   void _routeNotificationPayload(String payload) {
@@ -113,8 +132,19 @@ class _ShweYatAppState extends State<ShweYatApp> {
       await _notifications.syncSchedules(profile);
     }
 
-    if (widget.enableNetworkOnBoot && profile.onboardingCompleted) {
-      await _refreshWeatherFor(profile.city);
+    if (widget.enableNetworkOnBoot) {
+      // Initialize UMP consent + MobileAds in background without blocking UI.
+      _initAdsInBackground();
+      if (profile.onboardingCompleted) {
+        await _refreshWeatherFor(profile.city);
+      }
+    }
+  }
+
+  Future<void> _initAdsInBackground() async {
+    await _adService.initialize();
+    if (mounted) {
+      setState(() => _adsReady = _adService.isInitialized);
     }
   }
 
@@ -145,6 +175,13 @@ class _ShweYatAppState extends State<ShweYatApp> {
 
     final cityChanged = previousCityId != updated.city.id;
     final justFinishedOnboarding = !wasOnboarded && updated.onboardingCompleted;
+
+    if (cityChanged) {
+      await _analytics.logCityChanged(
+        cityId: updated.city.id,
+        countryCode: updated.city.countryCode,
+      );
+    }
 
     if (justFinishedOnboarding) {
       await _notifications.requestPermissions();
@@ -210,6 +247,9 @@ class _ShweYatAppState extends State<ShweYatApp> {
                   holidayService: _holidayService,
                   horoscopeService: _horoscopeService,
                   dreamService: _dreamService,
+                  adService: _adService,
+                  analytics: _analytics,
+                  adsReady: _adsReady,
                   weather: _weather,
                   weatherLoading: _weatherLoading,
                   weatherOfflineFallback: _weatherOfflineFallback,

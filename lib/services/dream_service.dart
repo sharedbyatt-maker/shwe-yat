@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import '../core/text/zawgyi_converter.dart';
+import 'analytics_service.dart';
 import 'missing_dream_logger.dart';
 
 class DreamEntry {
@@ -22,8 +23,11 @@ class DreamEntry {
 /// 100% offline Dream Dictionary service loaded from `assets/data/dreams.json`
 /// with automatic Zawgyi-to-Unicode search normalization.
 class DreamService {
-  DreamService({MissingDreamLogger? missingLogger})
-      : _missingLogger = missingLogger ?? MissingDreamLogger();
+  DreamService({
+    MissingDreamLogger? missingLogger,
+    AnalyticsService? analytics,
+  }) : _missingLogger =
+            missingLogger ?? MissingDreamLogger(analytics: analytics);
 
   final MissingDreamLogger _missingLogger;
 

@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
 import '../models/daily_horoscope.dart';
+import '../services/analytics_service.dart';
 import '../theme/app_theme.dart';
 
 /// 4:5 Horoscope Share Card preview modal matching `docs/ui_prototype.html`.
@@ -16,18 +17,24 @@ class ShareCardModal extends StatefulWidget {
   const ShareCardModal({
     super.key,
     required this.horoscope,
+    this.analytics,
   });
 
   final DailyHoroscope horoscope;
+  final AnalyticsService? analytics;
 
   static Future<void> show(
     BuildContext context, {
     required DailyHoroscope horoscope,
+    AnalyticsService? analytics,
   }) {
     return showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.65),
-      builder: (_) => ShareCardModal(horoscope: horoscope),
+      builder: (_) => ShareCardModal(
+        horoscope: horoscope,
+        analytics: analytics,
+      ),
     );
   }
 
@@ -54,6 +61,10 @@ class _ShareCardModalState extends State<ShareCardModal> {
       myanmarDateLabel: _myanmarDateFull,
     );
     await Clipboard.setData(ClipboardData(text: text));
+    await widget.analytics?.logShareCardExported(
+      signId: widget.horoscope.sign.id,
+      method: 'text',
+    );
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -96,6 +107,10 @@ class _ShareCardModalState extends State<ShareCardModal> {
             myanmarDateLabel: _myanmarDateFull,
           ),
         ),
+      );
+      await widget.analytics?.logShareCardExported(
+        signId: widget.horoscope.sign.id,
+        method: 'png',
       );
     } catch (_) {
       if (!mounted) return;

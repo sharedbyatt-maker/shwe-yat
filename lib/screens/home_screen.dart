@@ -4,6 +4,7 @@ import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
 import '../core/myanmar_calendar/myanmar_date.dart';
 import '../models/user_profile.dart';
 import '../models/weather_data.dart';
+import '../services/analytics_service.dart';
 import '../services/horoscope_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/share_card_modal.dart';
@@ -20,6 +21,7 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.profile,
     required this.horoscopeService,
+    required this.analytics,
     required this.weather,
     required this.weatherLoading,
     required this.weatherOfflineFallback,
@@ -33,6 +35,7 @@ class HomeScreen extends StatefulWidget {
 
   final UserProfile profile;
   final HoroscopeService horoscopeService;
+  final AnalyticsService analytics;
   final WeatherReport? weather;
   final bool weatherLoading;
   final bool weatherOfflineFallback;
@@ -331,25 +334,32 @@ class _HomeScreenState extends State<HomeScreen> {
                       ? Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.schedule_rounded,
-                                  size: 15,
-                                  color: ShweYatColors.goldSoft
-                                      .withValues(alpha: 0.9),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  'မြန်မာစံတော်ချိန် (MMT)',
-                                  style: TextStyle(
-                                    fontSize: 12,
+                            Flexible(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.schedule_rounded,
+                                    size: 15,
                                     color: ShweYatColors.goldSoft
-                                        .withValues(alpha: 0.92),
+                                        .withValues(alpha: 0.9),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 6),
+                                  Flexible(
+                                    child: Text(
+                                      'မြန်မာစံတော်ချိန် (MMT)',
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: ShweYatColors.goldSoft
+                                            .withValues(alpha: 0.92),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
+                            const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 9,
@@ -373,14 +383,18 @@ class _HomeScreenState extends State<HomeScreen> {
                       : Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'နောက်လာမည့် ဥပုသ်နေ့',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: ShweYatColors.goldSoft
-                                    .withValues(alpha: 0.9),
+                            Flexible(
+                              child: Text(
+                                'နောက်လာမည့် ဥပုသ်နေ့',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: ShweYatColors.goldSoft
+                                      .withValues(alpha: 0.9),
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               '${MyanmarCalendarEngine.gregorianMonthNameMm(nextSabbath.gregorianDate.month)} ${MyanmarDate.toMyanmarDigits(nextSabbath.gregorianDate.day)} (${nextSabbath.shortLunarLabelMm})',
                               style: const TextStyle(
@@ -522,6 +536,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           onPressed: () => ShareCardModal.show(
                             context,
                             horoscope: horoscope,
+                            analytics: widget.analytics,
                           ),
                           style: FilledButton.styleFrom(
                             backgroundColor: isDark

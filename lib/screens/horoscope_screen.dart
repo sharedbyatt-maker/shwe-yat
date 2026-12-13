@@ -1,30 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/user_profile.dart';
+import '../services/ad_service.dart';
+import '../services/analytics_service.dart';
 import '../services/horoscope_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/share_card_modal.dart';
 
-/// Full Week 3 Horoscope Tab matching `docs/ui_prototype.html`:
+/// Horoscope Tab:
 /// - Scrollable 8-sign pill selector (defaults to user's saved birth-day sign)
 /// - Hero card with star rating (3-5), summary, lucky color, lucky direction
 /// - 4 detail cards (work, money, health, love)
-/// - Unlockable Yadaya card behind a clean `Future<bool> Function()` hook
-///   (demo unlock in Week 3; real AdMob Rewarded Ad plugs in during Week 5)
+/// - Rewarded Ad Yadaya unlock (persisted once per `yyyy-MM-dd`)
 /// - 4:5 Share Card button & policy disclaimer footer
 class HoroscopeScreen extends StatefulWidget {
   const HoroscopeScreen({
     super.key,
     required this.profile,
     required this.horoscopeService,
-    this.onRequestUnlockYadaya,
+    required this.adService,
+    required this.analytics,
   });
 
   final UserProfile profile;
   final HoroscopeService horoscopeService;
-
-  /// Hook for Week 5 AdMob Rewarded Ad. Return `true` when reward is earned.
-  /// If null, runs the Week 3 demo unlock flow.
-  final Future<bool> Function()? onRequestUnlockYadaya;
+  final AdService adService;
+  final AnalyticsService analytics;
 
   @override
   State<HoroscopeScreen> createState() => _HoroscopeScreenState();
@@ -32,13 +32,21 @@ class HoroscopeScreen extends StatefulWidget {
 
 class _HoroscopeScreenState extends State<HoroscopeScreen> {
   late MyanmarSign _viewedSign;
-  final Set<MyanmarSign> _unlockedSigns = <MyanmarSign>{};
+  bool _yadayaUnlockedToday = false;
   bool _isUnlocking = false;
 
   @override
   void initState() {
     super.initState();
     _viewedSign = widget.profile.sign;
+    _loadDailyUnlockState();
+  }
+
+  Future<void> _loadDailyUnlockState() async {
+    final unlocked = await widget.adService.isYadayaUnlockedToday();
+    if (mounted) {
+      setState(() => _yadayaUnlockedToday = unlocked);
+    }
   }
 
   @override
@@ -53,23 +61,14 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
     if (_isUnlocking) return;
     setState(() => _isUnlocking = true);
 
-    bool granted = false;
     try {
-      if (widget.onRequestUnlockYadaya != null) {
-        granted = await widget.onRequestUnlockYadaya!();
-      } else {
-        await Future<void>.delayed(const Duration(milliseconds: 550));
-        granted = true;
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isUnlocking = false;
-          if (granted) {
-            _unlockedSigns.add(_viewedSign);
-          }
-        });
-        if (granted) {
+      final outcome = await widget.adService.showYadayaRewardedAd();
+      if (!mounted) return;
+      switch (outcome) {
+        case RewardedAdOutcome.unlocked:
+          setState(() => _yadayaUnlockedToday = true);
+          await widget.analytics.logYadayaUnlocked(_viewedSign.id);
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('ယနေ့ ယတြာ အသေးစိတ် ဖွင့်ပြီးပါပြီ'),
@@ -77,7 +76,26 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
               duration: Duration(seconds: 2),
             ),
           );
-        }
+        case RewardedAdOutcome.dismissedBeforeReward:
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('ကြော်ငြာပြီးဆုံးအောင် ကြည့်ရှုမှ ယတြာဖွင့်ပေးနိုင်ပါမည်'),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        case RewardedAdOutcome.unavailable:
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'ကြော်ငြာ မရရှိသေးပါ — အင်တာနက်စစ်ဆေးပြီး ခဏအကြာ ထပ်မံကြိုးစားပါ',
+              ),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isUnlocking = false);
       }
     }
   }
@@ -90,7 +108,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
       _viewedSign,
       DateTime.now(),
     );
-    final isYadayaUnlocked = _unlockedSigns.contains(_viewedSign);
+    final isYadayaUnlocked = _yadayaUnlockedToday;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -112,6 +130,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
                 onPressed: () => ShareCardModal.show(
                   context,
                   horoscope: horoscope,
+                  analytics: widget.analytics,
                 ),
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
@@ -148,7 +167,10 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
                 return ChoiceChip(
                   label: Text(sign.nameMm),
                   selected: selected,
-                  onSelected: (_) => setState(() => _viewedSign = sign),
+                  onSelected: (_) {
+                    setState(() => _viewedSign = sign);
+                    widget.analytics.logHoroscopeViewed(sign.id);
+                  },
                   selectedColor: ShweYatColors.tealDeep,
                   showCheckmark: false,
                   labelStyle: TextStyle(
@@ -417,8 +439,8 @@ class _HoroscopeScreenState extends State<HoroscopeScreen> {
                               size: 18),
                       label: Text(
                         _isUnlocking
-                            ? 'ဖွင့်နေပါသည် (Demo)...'
-                            : 'ကြော်ငြာကြည့်ပြီး ယတြာဖတ်မည် (Demo)',
+                            ? 'ကြော်ငြာဖွင့်နေပါသည်...'
+                            : 'ကြော်ငြာကြည့်ပြီး ယတြာဖတ်မည်',
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,

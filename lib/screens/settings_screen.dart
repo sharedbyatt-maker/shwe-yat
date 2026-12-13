@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/user_profile.dart';
 import '../services/holiday_service.dart';
@@ -31,6 +32,9 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  static const String _privacyPolicyUrl =
+      'https://sharedbyatt-maker.github.io/shwe-yat/privacy-policy';
+
   late UserProfile _profile;
 
   @override
@@ -119,7 +123,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 SwitchListTile(
                   value: _profile.dailyHoroscopeReminder,
-                  activeThumbColor: ShweYatColors.tealDeep,
+                  activeThumbColor: accentColor,
                   title: const Text(
                     'နေ့စဉ် ဟောစာတမ်း သတိပေးချက်',
                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
@@ -160,7 +164,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 const Divider(height: 1),
                 SwitchListTile(
                   value: _profile.sabbathEveReminder,
-                  activeThumbColor: ShweYatColors.tealDeep,
+                  activeThumbColor: accentColor,
                   title: const Text(
                     'ဥပုသ်နေ့ အကြို သတိပေးချက်',
                     style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
@@ -219,7 +223,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   const Divider(height: 1),
                   SwitchListTile(
                     value: _profile.showLocalHolidays,
-                    activeThumbColor: ShweYatColors.tealDeep,
+                    activeThumbColor: accentColor,
                     title: Text(
                       '${_profile.city.countryNameMm} ရုံးပိတ်ရက် ပြမည်',
                       style: const TextStyle(
@@ -246,40 +250,127 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
-              child: SegmentedButton<AppThemeMode>(
-                segments: const <ButtonSegment<AppThemeMode>>[
-                  ButtonSegment<AppThemeMode>(
-                    value: AppThemeMode.system,
-                    label: Text('စနစ်အတိုင်း', style: TextStyle(fontSize: 12)),
-                    icon: Icon(Icons.brightness_auto_outlined, size: 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: SegmentedButton<AppThemeMode>(
+                  style: ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    padding: WidgetStateProperty.all(
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                    ),
                   ),
-                  ButtonSegment<AppThemeMode>(
-                    value: AppThemeMode.light,
-                    label: Text('အလင်း', style: TextStyle(fontSize: 12)),
-                    icon: Icon(Icons.light_mode_outlined, size: 16),
-                  ),
-                  ButtonSegment<AppThemeMode>(
-                    value: AppThemeMode.dark,
-                    label: Text('အမှောင်', style: TextStyle(fontSize: 12)),
-                    icon: Icon(Icons.dark_mode_outlined, size: 16),
-                  ),
-                ],
-                selected: <AppThemeMode>{_profile.themeMode},
-                onSelectionChanged: (selection) {
-                  if (selection.isEmpty) return;
-                  _update(_profile.copyWith(themeMode: selection.first));
-                },
-                showSelectedIcon: false,
+                  segments: const <ButtonSegment<AppThemeMode>>[
+                    ButtonSegment<AppThemeMode>(
+                      value: AppThemeMode.system,
+                      label: Text(
+                        'စနစ်',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      icon: Icon(Icons.brightness_auto_outlined, size: 15),
+                    ),
+                    ButtonSegment<AppThemeMode>(
+                      value: AppThemeMode.light,
+                      label: Text(
+                        'အလင်း',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      icon: Icon(Icons.light_mode_outlined, size: 15),
+                    ),
+                    ButtonSegment<AppThemeMode>(
+                      value: AppThemeMode.dark,
+                      label: Text(
+                        'အမှောင်',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12),
+                      ),
+                      icon: Icon(Icons.dark_mode_outlined, size: 15),
+                    ),
+                  ],
+                  selected: <AppThemeMode>{_profile.themeMode},
+                  onSelectionChanged: (selection) {
+                    if (selection.isEmpty) return;
+                    _update(_profile.copyWith(themeMode: selection.first));
+                  },
+                  showSelectedIcon: false,
+                ),
               ),
             ),
           ),
 
-          const SizedBox(height: 20),
-          Center(
-            child: Text(
-              'ရွှေရက် (Shwe Yat) • v1.0.0\nဖျော်ဖြေရေးနှင့် အကြံပြုချက်အတွက်သာ ဖြစ်ပါသည်။',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.labelSmall,
+          const SizedBox(height: 18),
+
+          // Section 4: About, Mandatory Disclaimer & Privacy Policy
+          _SectionLabel(title: 'အကြောင်းအရာနှင့် ရှင်းလင်းချက်'),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(Icons.info_outline_rounded,
+                      size: 20, color: accentColor),
+                  title: const Text(
+                    'ရွှေရက် (Shwe Yat)',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    'ဗားရှင်း 1.0.0',
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.verified_user_outlined,
+                          size: 18, color: accentColor),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'ဖျော်ဖြေရေးနှင့် အကြံပြုချက်အတွက်သာ ဖြစ်ပါသည်',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Icon(Icons.privacy_tip_outlined,
+                      size: 20, color: accentColor),
+                  title: const Text(
+                    'ကိုယ်ရေးလုံခြုံမှု မူဝါဒ (Privacy Policy)',
+                    style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    _privacyPolicyUrl,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                  trailing: const Icon(Icons.copy_rounded, size: 18),
+                  onTap: () async {
+                    await Clipboard.setData(
+                      const ClipboardData(text: _privacyPolicyUrl),
+                    );
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Privacy Policy လင့်ခ် ကူးပြီးပါပြီ'),
+                        behavior: SnackBarBehavior.floating,
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                ),
+              ],
             ),
           ),
         ],

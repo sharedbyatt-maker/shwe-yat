@@ -1,10 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/user_profile.dart';
 import '../models/weather_data.dart';
+import '../services/ad_service.dart';
+import '../services/analytics_service.dart';
 import '../services/dream_service.dart';
 import '../services/holiday_service.dart';
 import '../services/horoscope_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/adaptive_banner_ad.dart';
 import '../widgets/city_picker_sheet.dart';
 import 'calendar_screen.dart';
 import 'dreams_screen.dart';
@@ -13,6 +16,8 @@ import 'horoscope_screen.dart';
 import 'settings_screen.dart';
 
 /// Main 4-tab shell: ယနေ့ | ပြက္ခဒိန် | ဟောစာတမ်း | အိမ်မက်
+/// Hosts the anchored Adaptive Banner above the Bottom Navigation Bar and
+/// triggers frequency-capped Interstitial ads only on intentional tab switches.
 class MainShell extends StatefulWidget {
   const MainShell({
     super.key,
@@ -20,6 +25,9 @@ class MainShell extends StatefulWidget {
     required this.holidayService,
     required this.horoscopeService,
     required this.dreamService,
+    required this.adService,
+    required this.analytics,
+    required this.adsReady,
     required this.weather,
     required this.weatherLoading,
     required this.weatherOfflineFallback,
@@ -34,6 +42,9 @@ class MainShell extends StatefulWidget {
   final HolidayService holidayService;
   final HoroscopeService horoscopeService;
   final DreamService dreamService;
+  final AdService adService;
+  final AnalyticsService analytics;
+  final bool adsReady;
   final WeatherReport? weather;
   final bool weatherLoading;
   final bool weatherOfflineFallback;
@@ -70,6 +81,17 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
+  void _selectTab(int idx, {bool countForInterstitial = true}) {
+    if (idx == _tabIndex) return;
+    setState(() => _tabIndex = idx);
+    if (idx == 2) {
+      widget.analytics.logHoroscopeViewed(widget.profile.sign.id);
+    }
+    if (countForInterstitial) {
+      widget.adService.onTabSwitch();
+    }
+  }
+
   void _openSettings() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -95,10 +117,8 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _openDreamSearch() {
-    setState(() {
-      _tabIndex = 3;
-      _dreamFocusToken++;
-    });
+    _selectTab(3);
+    setState(() => _dreamFocusToken++);
   }
 
   @override
@@ -111,6 +131,7 @@ class _MainShellState extends State<MainShell> {
       HomeScreen(
         profile: widget.profile,
         horoscopeService: widget.horoscopeService,
+        analytics: widget.analytics,
         weather: widget.weather,
         weatherLoading: widget.weatherLoading,
         weatherOfflineFallback: widget.weatherOfflineFallback,
@@ -122,7 +143,7 @@ class _MainShellState extends State<MainShell> {
           ),
         ),
         onOpenSettings: _openSettings,
-        onNavigateTab: (index) => setState(() => _tabIndex = index),
+        onNavigateTab: _selectTab,
         onOpenDreamSearch: _openDreamSearch,
       ),
       CalendarScreen(
@@ -135,6 +156,8 @@ class _MainShellState extends State<MainShell> {
       HoroscopeScreen(
         profile: widget.profile,
         horoscopeService: widget.horoscopeService,
+        adService: widget.adService,
+        analytics: widget.analytics,
       ),
       DreamsScreen(
         dreamService: widget.dreamService,
@@ -149,48 +172,58 @@ class _MainShellState extends State<MainShell> {
           children: screens,
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: isDark ? ShweYatColors.cardDark : ShweYatColors.cardLight,
-          border: Border(
-            top: BorderSide(
-              color:
-                  isDark ? ShweYatColors.borderDark : ShweYatColors.borderLight,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AdaptiveBannerAdWidget(
+            enabled: widget.adsReady && widget.adService.canRequestAds,
+          ),
+          Container(
+            decoration: BoxDecoration(
+              color: isDark ? ShweYatColors.cardDark : ShweYatColors.cardLight,
+              border: Border(
+                top: BorderSide(
+                  color: isDark
+                      ? ShweYatColors.borderDark
+                      : ShweYatColors.borderLight,
+                ),
+              ),
+            ),
+            child: NavigationBar(
+              selectedIndex: _tabIndex,
+              onDestinationSelected: _selectTab,
+              backgroundColor:
+                  isDark ? ShweYatColors.cardDark : ShweYatColors.cardLight,
+              indicatorColor: ShweYatColors.tealDeep
+                  .withValues(alpha: isDark ? 0.32 : 0.12),
+              height: 68,
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.wb_sunny_outlined),
+                  selectedIcon: Icon(Icons.wb_sunny_rounded, color: activeColor),
+                  label: 'ယနေ့',
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  selectedIcon:
+                      Icon(Icons.calendar_month_rounded, color: activeColor),
+                  label: 'ပြက္ခဒိန်',
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                  selectedIcon: Icon(Icons.auto_awesome, color: activeColor),
+                  label: 'ဟောစာတမ်း',
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.nights_stay_outlined),
+                  selectedIcon:
+                      Icon(Icons.nights_stay_rounded, color: activeColor),
+                  label: 'အိမ်မက်',
+                ),
+              ],
             ),
           ),
-        ),
-        child: NavigationBar(
-          selectedIndex: _tabIndex,
-          onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
-          backgroundColor:
-              isDark ? ShweYatColors.cardDark : ShweYatColors.cardLight,
-          indicatorColor: ShweYatColors.tealDeep
-              .withValues(alpha: isDark ? 0.32 : 0.12),
-          height: 68,
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.wb_sunny_outlined),
-              selectedIcon: Icon(Icons.wb_sunny_rounded, color: activeColor),
-              label: 'ယနေ့',
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.calendar_month_outlined),
-              selectedIcon:
-                  Icon(Icons.calendar_month_rounded, color: activeColor),
-              label: 'ပြက္ခဒိန်',
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.auto_awesome_outlined),
-              selectedIcon: Icon(Icons.auto_awesome, color: activeColor),
-              label: 'ဟောစာတမ်း',
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.nights_stay_outlined),
-              selectedIcon: Icon(Icons.nights_stay_rounded, color: activeColor),
-              label: 'အိမ်မက်',
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
