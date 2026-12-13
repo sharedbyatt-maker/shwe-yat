@@ -272,6 +272,8 @@ class _ShweYatAppState extends State<ShweYatApp> {
     } catch (_) {
       // Ignore storage errors.
     }
+    _dreamService.resetInMemoryState();
+    await _widgetSync.reset();
     final resetProfile = UserProfile(
       onboardingCompleted: false,
       sign: MyanmarSign.mon,

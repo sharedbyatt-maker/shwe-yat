@@ -108,7 +108,7 @@ class WeatherForecastSheet extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '၇ ရက် မိုးလေဝသ ခန့်မှန်းချက် (Open-Meteo)',
+                        '၇ ရက် မိုးလေဝသ ခန့်မှန်းချက် (MET Norway)',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],

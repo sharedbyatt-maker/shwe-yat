@@ -81,6 +81,14 @@ void main() {
       }
       expect(localService.recentSearches.length, 6);
       expect(localService.recentSearches.first, 'ပျံသန်း');
+
+      // Clear Local Data clears both SharedPreferences and in-memory state
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.clear();
+      localService.resetInMemoryState();
+      expect(localService.bookmarkedIds, isEmpty);
+      expect(localService.recentSearches, isEmpty);
+      expect(prefs.getStringList('dream_bookmarks_v1'), isNull);
     });
 
     test('logs zero-result queries locally in SharedPreferences', () async {

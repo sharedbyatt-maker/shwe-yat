@@ -119,6 +119,8 @@ class _MainShellState extends State<MainShell> {
           onRequestNotificationPermission:
               widget.onRequestNotificationPermission,
           onClearLocalData: widget.onClearLocalData,
+          isPrivacyOptionsRequired: widget.adService.isPrivacyOptionsRequired,
+          onShowPrivacyOptions: widget.adService.showPrivacyOptionsForm,
         ),
       ),
     );

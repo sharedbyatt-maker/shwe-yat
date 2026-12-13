@@ -25,6 +25,7 @@ class AdService {
   final DateTime _sessionStartedAt = DateTime.now();
   bool _initialized = false;
   bool _canRequestAds = false;
+  bool _privacyOptionsRequired = false;
   InterstitialAd? _interstitialAd;
   RewardedAd? _rewardedAd;
   bool _loadingInterstitial = false;
@@ -37,6 +38,7 @@ class AdService {
 
   bool get isInitialized => _initialized;
   bool get canRequestAds => _canRequestAds;
+  bool get isPrivacyOptionsRequired => _privacyOptionsRequired;
 
   static String _todayKey([DateTime? now]) {
     final d = now ?? DateTime.now();
@@ -81,8 +83,14 @@ class AdService {
     try {
       final canRequest = await ConsentInformation.instance.canRequestAds();
       _canRequestAds = canRequest;
+      final privacyStatus = await ConsentInformation.instance
+          .getPrivacyOptionsRequirementStatus();
+      _privacyOptionsRequired =
+          privacyStatus == PrivacyOptionsRequirementStatus.required;
     } catch (_) {
-      _canRequestAds = true;
+      // Fail-safe: never default to true on UMP error (protects EU/UK compliance).
+      _canRequestAds = false;
+      _privacyOptionsRequired = false;
     }
 
     try {
@@ -154,6 +162,24 @@ class AdService {
       const Duration(seconds: 6),
       onTimeout: () {},
     );
+  }
+
+  /// Displays the UMP Privacy / Ad Preferences form when required (EU/UK).
+  Future<void> showPrivacyOptionsForm() async {
+    if (!AdConfig.isSupportedMobilePlatform) return;
+    final completer = Completer<void>();
+    try {
+      ConsentForm.showPrivacyOptionsForm((_) {
+        if (!completer.isCompleted) completer.complete();
+      });
+      await completer.future.timeout(
+        const Duration(seconds: 30),
+        onTimeout: () {},
+      );
+      _canRequestAds = await ConsentInformation.instance.canRequestAds();
+    } catch (_) {
+      // Ignore form errors when offline.
+    }
   }
 
   void _preloadInterstitial() {

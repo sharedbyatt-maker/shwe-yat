@@ -141,6 +141,12 @@ class DreamService {
     }
   }
 
+  /// Clears in-memory bookmarks and recent searches (called during Clear Local Data).
+  void resetInMemoryState() {
+    _bookmarkedIds = <String>{};
+    _recentSearches = <String>[];
+  }
+
   /// Searches entries with automatic Zawgyi -> Unicode normalization, optional
   /// [category] filter, and optional [onlyBookmarked] filter.
   List<DreamEntry> search(

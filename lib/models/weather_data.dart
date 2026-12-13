@@ -65,6 +65,22 @@ class WmoWeatherInfo {
       icon: Icons.wb_cloudy_rounded,
     );
   }
+
+  /// Maps MET Norway Locationforecast 2.0 `symbol_code` strings to equivalent
+  /// WMO codes for unified Burmese labels and icons.
+  static int wmoCodeFromMetNorwaySymbol(String? symbolCode) {
+    final s = (symbolCode ?? '').toLowerCase();
+    if (s.contains('thunder')) return 95;
+    if (s.contains('snow')) return 71;
+    if (s.contains('heavyrain') || s.contains('sleet')) return 63;
+    if (s.contains('lightrain')) return 51;
+    if (s.contains('rain')) return 61;
+    if (s.contains('fog')) return 45;
+    if (s.startsWith('cloudy')) return 3;
+    if (s.startsWith('partlycloudy') || s.startsWith('fair')) return 2;
+    if (s.startsWith('clearsky')) return 0;
+    return 2;
+  }
 }
 
 class DailyForecast {

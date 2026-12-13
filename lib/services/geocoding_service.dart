@@ -1,8 +1,9 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/user_profile.dart';
+import 'weather_service.dart';
 
-/// Worldwide city search via Open-Meteo Geocoding API (free, no API key).
+/// Worldwide city search via Photon (commercial-safe, free, zero API keys).
 class GeocodingService {
   GeocodingService({http.Client? client}) : _client = client ?? http.Client();
 
@@ -13,35 +14,53 @@ class GeocodingService {
     if (trimmed.length < 2) return const [];
 
     final uri = Uri.https(
-      'geocoding-api.open-meteo.com',
-      '/v1/search',
+      'photon.komoot.io',
+      '/api/',
       <String, String>{
-        'name': trimmed,
-        'count': '10',
-        'language': 'en',
-        'format': 'json',
+        'q': trimmed,
+        'limit': '8',
       },
     );
 
-    final response = await _client.get(uri).timeout(const Duration(seconds: 8));
+    final response = await _client.get(
+      uri,
+      headers: const <String, String>{
+        'User-Agent': WeatherService.userAgent,
+        'Accept': 'application/json',
+      },
+    ).timeout(const Duration(seconds: 8));
+
     if (response.statusCode != 200) {
-      throw Exception('Geocoding HTTP ${response.statusCode}');
+      throw Exception('Photon HTTP ${response.statusCode}');
     }
 
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-    final results = decoded['results'] as List<dynamic>? ?? const [];
+    final features = decoded['features'] as List<dynamic>? ?? const [];
 
-    return results.map((item) {
-      final map = item as Map<String, dynamic>;
-      final rawId = map['id']?.toString() ?? '${map['latitude']}_${map['longitude']}';
-      final name = map['name']?.toString() ?? trimmed;
-      final countryCode = (map['country_code']?.toString() ?? '').toUpperCase();
-      final countryNameEn = map['country']?.toString();
-      final admin1 = map['admin1']?.toString();
-      final lat = (map['latitude'] as num).toDouble();
-      final lng = (map['longitude'] as num).toDouble();
+    final seen = <String>{};
+    final out = <CityPreset>[];
 
-      // If this matches one of our curated Burmese presets, prefer its Burmese name.
+    for (final item in features) {
+      final feature = item as Map<String, dynamic>;
+      final props = feature['properties'] as Map<String, dynamic>? ?? const {};
+      final geom = feature['geometry'] as Map<String, dynamic>? ?? const {};
+      final coords = geom['coordinates'] as List<dynamic>? ?? const [];
+      if (coords.length < 2) continue;
+
+      final lng = (coords[0] as num).toDouble();
+      final lat = (coords[1] as num).toDouble();
+      final name = props['name']?.toString() ??
+          props['city']?.toString() ??
+          trimmed;
+      final countryCode =
+          (props['countrycode']?.toString() ?? '').toUpperCase();
+      final countryNameEn = props['country']?.toString();
+      final admin1 = props['state']?.toString();
+
+      final dedupKey = '${name.toLowerCase()}_$countryCode';
+      if (!seen.add(dedupKey)) continue;
+
+      // Prefer curated Burmese preset if it matches.
       final matchingPreset = CityPreset.presets.cast<CityPreset?>().firstWhere(
             (p) =>
                 p != null &&
@@ -50,21 +69,29 @@ class GeocodingService {
                     (p.countryCode == 'UK' && countryCode == 'GB')),
             orElse: () => null,
           );
-      if (matchingPreset != null) return matchingPreset;
+      if (matchingPreset != null) {
+        out.add(matchingPreset);
+        continue;
+      }
 
-      return CityPreset(
-        id: 'geo_$rawId',
-        nameMm: name,
-        nameEn: name,
-        countryCode: countryCode.isEmpty ? 'INTL' : countryCode,
-        countryNameMm: CityPreset.countryNameForCode(
-          countryCode,
-          fallback: countryNameEn,
+      final osmId = props['osm_id']?.toString() ?? '${lat}_$lng';
+      out.add(
+        CityPreset(
+          id: 'geo_$osmId',
+          nameMm: name,
+          nameEn: name,
+          countryCode: countryCode.isEmpty ? 'INTL' : countryCode,
+          countryNameMm: CityPreset.countryNameForCode(
+            countryCode,
+            fallback: countryNameEn,
+          ),
+          latitude: lat,
+          longitude: lng,
+          admin1: admin1,
         ),
-        latitude: lat,
-        longitude: lng,
-        admin1: admin1,
       );
-    }).toList();
+    }
+
+    return out;
   }
 }

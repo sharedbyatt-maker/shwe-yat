@@ -8,55 +8,83 @@ import 'package:shwe_yat/models/weather_data.dart';
 import 'package:shwe_yat/services/weather_service.dart';
 
 void main() {
-  group('WmoWeatherInfo', () {
-    test('maps WMO codes to natural Burmese labels', () {
+  group('WmoWeatherInfo & MET Norway symbol mapping', () {
+    test('maps WMO codes and MET Norway symbols to Burmese labels', () {
       expect(WmoWeatherInfo.fromCode(0).labelMm, 'သာယာကြည်လင်');
       expect(WmoWeatherInfo.fromCode(2).labelMm, 'တိမ်အနည်းငယ်');
       expect(WmoWeatherInfo.fromCode(61).labelMm, 'မိုးရွာနိုင်သည်');
       expect(WmoWeatherInfo.fromCode(95).labelMm, 'မိုးခြိမ်းမိုးရွာ');
+
+      expect(WmoWeatherInfo.wmoCodeFromMetNorwaySymbol('clearsky_day'), 0);
+      expect(WmoWeatherInfo.wmoCodeFromMetNorwaySymbol('partlycloudy_day'), 2);
+      expect(WmoWeatherInfo.wmoCodeFromMetNorwaySymbol('heavyrain'), 63);
+      expect(WmoWeatherInfo.wmoCodeFromMetNorwaySymbol('rainandthunder'), 95);
     });
   });
 
-  group('WeatherService offline-first caching & 30-min TTL', () {
-    test('fetches, respects 30-min TTL, deduplicates, and falls back offline', () async {
+  group('WeatherService (MET Norway) offline-first caching & 30-min TTL', () {
+    test('sends User-Agent, parses timeseries, respects 30-min TTL, falls back offline', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final bkk = CityPreset.fromId('bkk');
       var networkCalls = 0;
+      String? capturedUserAgent;
 
       final samplePayload = jsonEncode(<String, dynamic>{
-        'utc_offset_seconds': 25200,
-        'current': <String, dynamic>{
-          'temperature_2m': 31.4,
-          'weather_code': 2,
-          'precipitation_probability': 15,
-        },
-        'daily': <String, dynamic>{
-          'time': <String>[
-            '2026-12-12', // past date when today is Dec 13
-            '2026-12-13',
-            '2026-12-14',
-            '2026-12-15',
-            '2026-12-16',
-            '2026-12-17',
-            '2026-12-18',
+        'properties': <String, dynamic>{
+          'timeseries': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'time': '2026-12-12T06:00:00Z',
+              'data': <String, dynamic>{
+                'instant': <String, dynamic>{
+                  'details': <String, dynamic>{'air_temperature': 31.4},
+                },
+                'next_1_hours': <String, dynamic>{
+                  'summary': <String, dynamic>{'symbol_code': 'partlycloudy_day'},
+                  'details': <String, dynamic>{'precipitation_amount': 0.0},
+                },
+              },
+            },
+            <String, dynamic>{
+              'time': '2026-12-13T06:00:00Z',
+              'data': <String, dynamic>{
+                'instant': <String, dynamic>{
+                  'details': <String, dynamic>{'air_temperature': 32.0},
+                },
+                'next_6_hours': <String, dynamic>{
+                  'summary': <String, dynamic>{'symbol_code': 'clearsky_day'},
+                  'details': <String, dynamic>{'precipitation_amount': 0.0},
+                },
+              },
+            },
+            <String, dynamic>{
+              'time': '2026-12-14T06:00:00Z',
+              'data': <String, dynamic>{
+                'instant': <String, dynamic>{
+                  'details': <String, dynamic>{'air_temperature': 29.0},
+                },
+                'next_6_hours': <String, dynamic>{
+                  'summary': <String, dynamic>{'symbol_code': 'rain'},
+                  'details': <String, dynamic>{'precipitation_amount': 2.5},
+                },
+              },
+            },
           ],
-          'weather_code': <int>[2, 0, 0, 2, 61, 2, 0],
-          'temperature_2m_max': <double>[32, 33, 33, 32, 30, 31, 32],
-          'temperature_2m_min': <double>[24, 24, 25, 24, 23, 23, 24],
-          'precipitation_probability_max': <int>[15, 10, 5, 20, 55, 20, 10],
         },
       });
 
       final onlineService = WeatherService(
-        client: MockClient((_) async {
+        client: MockClient((req) async {
           networkCalls++;
+          capturedUserAgent = req.headers['User-Agent'];
           return http.Response(samplePayload, 200);
         }),
       );
 
       final liveResult = await onlineService.fetchWeather(bkk);
+      expect(capturedUserAgent, WeatherService.userAgent);
       expect(liveResult.fromCache, isFalse);
       expect(networkCalls, 1);
+      expect(liveResult.report?.roundedTemp, 31);
 
       // Within 30-minute TTL -> served from cache without hitting network
       final ttlResult = await onlineService.fetchWeather(bkk);
@@ -67,7 +95,7 @@ void main() {
       // Past forecast days are dropped relative to city local date
       final upcoming = liveResult.report!
           .upcomingDaily(DateTime.utc(2026, 12, 13, 6, 0));
-      expect(upcoming.length, 6);
+      expect(upcoming.length, 2);
       expect(upcoming.first.dateOnly, DateTime(2026, 12, 13));
 
       // Force refresh when offline -> gracefully falls back to cache

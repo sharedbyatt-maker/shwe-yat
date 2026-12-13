@@ -27,10 +27,20 @@ class ShweYatHomeWidgetProvider : HomeWidgetProvider() {
             day = cal.get(Calendar.DAY_OF_MONTH),
         )
 
-        val weatherLine = widgetData.getString(
-            "weather_line",
-            "မိုးလေဝသ ကြည့်ရန် နှိပ်ပါ",
-        )
+        val weatherUpdatedMs =
+            (widgetData.all["weather_updated_epoch_ms"] as? Number)?.toLong() ?: 0L
+        val weatherAgeMs = System.currentTimeMillis() - weatherUpdatedMs
+        val isWeatherStale =
+            weatherUpdatedMs <= 0L || weatherAgeMs < 0L || weatherAgeMs > 24L * 60L * 60L * 1000L
+
+        val weatherLine = if (isWeatherStale) {
+            "မိုးလေဝသ ကြည့်ရန် နှိပ်ပါ"
+        } else {
+            widgetData.getString(
+                "weather_line",
+                "မိုးလေဝသ ကြည့်ရန် နှိပ်ပါ",
+            )
+        }
         val brand = widgetData.getString("app_brand", "ရွှေရက်")
 
         val launchIntent = HomeWidgetLaunchIntent.getActivity(

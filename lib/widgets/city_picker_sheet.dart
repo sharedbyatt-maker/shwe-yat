@@ -150,7 +150,7 @@ class _CityPickerSheetState extends State<CityPickerSheet> {
                             ),
                           ),
                           Text(
-                            'ကမ္ဘာတစ်ဝန်း မည်သည့်မြို့ကိုမဆို ရှာဖွေနိုင်သည် (Open-Meteo)',
+                            'ကမ္ဘာတစ်ဝန်း မည်သည့်မြို့ကိုမဆို ရှာဖွေနိုင်သည် (Photon)',
                             style: theme.textTheme.bodySmall,
                           ),
                         ],

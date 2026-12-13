@@ -23,6 +23,8 @@ class SettingsScreen extends StatefulWidget {
     required this.onUpdateProfile,
     required this.onRequestNotificationPermission,
     required this.onClearLocalData,
+    this.isPrivacyOptionsRequired = false,
+    this.onShowPrivacyOptions,
   });
 
   final UserProfile profile;
@@ -30,6 +32,8 @@ class SettingsScreen extends StatefulWidget {
   final ValueChanged<UserProfile> onUpdateProfile;
   final Future<void> Function() onRequestNotificationPermission;
   final Future<void> Function() onClearLocalData;
+  final bool isPrivacyOptionsRequired;
+  final Future<void> Function()? onShowPrivacyOptions;
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -442,6 +446,27 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   trailing: const Icon(Icons.open_in_new_rounded, size: 18),
                   onTap: _openPrivacyPolicy,
                 ),
+                if (widget.isPrivacyOptionsRequired &&
+                    widget.onShowPrivacyOptions != null) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: Icon(Icons.tune_rounded,
+                        size: 20, color: accentColor),
+                    title: const Text(
+                      'ကြော်ငြာနှင့် ကိုယ်ရေးလုံခြုံမှု ရွေးချယ်မှုများ',
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Privacy / Ad Preferences (EU/UK)',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded, size: 18),
+                    onTap: () => widget.onShowPrivacyOptions!(),
+                  ),
+                ],
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy — ရွှေရက် (Shwe Yat)</title>
+  <style>
+    :root {
+      --bg: #FAF8F5;
+      --card: #FFFFFF;
+      --primary: #0F5C5C;
+      --accent: #C89B3C;
+      --text: #1C1917;
+      --muted: #57534E;
+      --border: #E7E5E4;
+    }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Myanmar", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .hero {
+      background: linear-gradient(135deg, #0F5C5C, #0A3F3F);
+      color: #fff;
+      padding: 24px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+    }
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+    .hero p {
+      margin: 0;
+      color: #F5EBD3;
+      font-size: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 17px;
+      color: var(--primary);
+    }
+    p, li {
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+    ul {
+      padding-left: 20px;
+      margin: 8px 0 0;
+    }
+    .badge {
+      display: inline-block;
+      background: #F5EBD3;
+      color: #0A3F3F;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 99px;
+      margin-bottom: 10px;
+    }
+    footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 24px;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <h1>Privacy Policy — ရွှေရက် (Shwe Yat)</h1>
+      <p>Effective Date: December 13, 2026 • Package: com.sharedbyatt.shwe_yat</p>
+    </header>
+
+    <section class="card">
+      <span class="badge">မြန်မာဘာသာ အကျဉ်းချုပ်</span>
+      <h2>ကိုယ်ရေးလုံခြုံမှု မူဝါဒ အကျဉ်း</h2>
+      <p>
+        <strong>ရွှေရက် (Shwe Yat)</strong> သည် အကောင့်ဖွင့်စရာမလိုဘဲ အသုံးပြုနိုင်သော App ဖြစ်ပါသည်။
+        သင်ရွေးချယ်ထားသော မွေးနေ့ (နေ့နံ/မဟာဘုတ်တွက်ရန်)၊ မြို့/နိုင်ငံ၊ အိမ်မက်မှတ်တမ်း (Bookmarks/Recent Searches) နှင့်
+        ဆက်တင်များကို <strong>သင့်ဖုန်းစက်အတွင်း၌သာ (Local Storage)</strong> သိမ်းဆည်းထားပြီး မည်သည့်ဆာဗာသို့မျှ ပေးပို့သိမ်းဆည်းခြင်း မပြုပါ။
+        မိုးလေဝသအတွက် MET Norway၊ မြို့ရှာဖွေရန် Photon နှင့် ငလျင်သတင်းအတွက် USGS API များကိုသာ တိုက်ရိုက်ချိတ်ဆက်အသုံးပြုပါသည်။
+        ဆက်တင်အတွင်းရှိ <em>"ကိုယ်ရေးအချက်အလက် ဖျက်မည်"</em> ခလုတ်ဖြင့် စက်အတွင်းရှိ ဒေတာအားလုံးကို အချိန်မရွေး ဖျက်ပစ်နိုင်ပါသည်။
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>1. Data Stored Locally on Your Device</h2>
+      <p>Shwe Yat does not require login or account creation. The following preferences are stored strictly on your device using Android SharedPreferences:</p>
+      <ul>
+        <li><strong>Birth Date &amp; Day-Sign (နေ့နံ):</strong> Used offline to calculate your Myanmar day-sign, Mahabote chart, and daily/weekly horoscope. Never uploaded to any server.</li>
+        <li><strong>Selected City / Country:</strong> Used to display Myanmar Time (MMT), residence-country public holidays, and local weather forecasts.</li>
+        <li><strong>Dream Dictionary Bookmarks &amp; Recent Searches:</strong> Stored locally on your device only.</li>
+        <li><strong>Notification &amp; Theme Preferences:</strong> Used to schedule local device notifications in your local timezone.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>2. Third-Party Public Data APIs</h2>
+      <p>To provide live weather, city search, and regional earthquake information without requiring an account, the app makes direct HTTPS requests to:</p>
+      <ul>
+        <li><strong>MET Norway Locationforecast 2.0 (api.met.no):</strong> Receives only the latitude and longitude of your selected city to return weather forecasts.</li>
+        <li><strong>Photon Geocoding (photon.komoot.io):</strong> Receives only the city name text you type when searching for a city.</li>
+        <li><strong>USGS Earthquake API (earthquake.usgs.gov):</strong> Fetches public earthquake records for the Myanmar region (no personal data sent).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>3. Advertising &amp; Consent (Google AdMob / UMP)</h2>
+      <p>
+        Shwe Yat uses <strong>Google AdMob</strong> to display Banner, frequency-capped Interstitial, and optional Rewarded Ads (to unlock daily Yadaya tips).
+        Google AdMob may collect device identifiers, approximate location, and ad interaction data in accordance with
+        <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's Privacy Policy</a>.
+        For users in the EEA and UK, we use Google's User Messaging Platform (UMP) to request consent before serving ads, and you can update your ad preferences anytime inside Settings.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>4. Deleting Your Data</h2>
+      <p>
+        You can delete all locally stored data at any time by opening <strong>Settings → ကိုယ်ရေးအချက်အလက် ဖျက်မည် (Clear Local Data)</strong>, or by uninstalling the app.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>5. Entertainment Disclaimer &amp; Contact</h2>
+      <p>
+        All horoscope, Baydin, Mahabote, compatibility, and dream interpretations in Shwe Yat are provided for entertainment and cultural guidance only (<em>ဖျော်ဖြေရေးနှင့် အကြံပြုချက်အတွက်သာ ဖြစ်ပါသည်</em>) and do not constitute medical, legal, or financial advice.
+      </p>
+      <p>
+        <strong>Contact:</strong> <a href="mailto:support@sharedbyatt.com">support@sharedbyatt.com</a>
+      </p>
+    </section>
+
+    <footer>
+      © 2026 ရွှေရက် (Shwe Yat) • SharedByAtt
+    </footer>
+  </main>
+</body>
+</html>
