@@ -41,3 +41,4 @@ secrets/
 *.iml
 .DS_Store
 Thumbs.db
+hs_err_pid*.log
