@@ -76,7 +76,13 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
       builder: (_) => const _ProfileDialog(),
     );
     if (!mounted || person == null) return;
-    if (await _history.add(person) && mounted) _select(person);
+    final saved = await _history.add(person);
+    if (!mounted) return;
+    if (saved) {
+      _select(person);
+    } else {
+      _storageError();
+    }
   }
 
   Future<void> _deleteProfile(ReadingProfile person) async {
@@ -97,8 +103,19 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
       ),
     );
     if (!mounted || confirmed != true) return;
-    await _history.remove(person);
-    if (mounted) _select(_selected == person ? null : _selected);
+    final removed = await _history.remove(person);
+    if (!mounted) return;
+    if (removed) {
+      _select(_selected == person ? null : _selected);
+    } else {
+      _storageError();
+    }
+  }
+
+  void _storageError() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('အပြောင်းအလဲ သိမ်းမရပါ။ ပြန်စမ်းကြည့်ပါ။')),
+    );
   }
 
   Widget _personChip(ReadingProfile? person) {

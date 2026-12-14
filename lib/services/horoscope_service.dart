@@ -136,7 +136,7 @@ class HoroscopeService {
       // permutation by cycle so the six categories do not repeat together.
       final n = list.length;
       final cycle = (ordinal - ordinal % n) ~/ n;
-      var step = 2 + _indexFor(key, n);
+      var step = 4 + _indexFor(key, n ~/ 2);
       while (step.gcd(n) != 1) {
         step++;
       }

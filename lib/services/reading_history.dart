@@ -60,18 +60,32 @@ class ReadingHistory {
   Future<bool> add(ReadingProfile person) async {
     if (_people.length >= maxExtras || person.name.trim().isEmpty) return false;
     _people.add(person);
-    return _save();
+    if (await _save()) return true;
+    _people.remove(person);
+    return false;
   }
 
   Future<bool> remove(ReadingProfile person) async {
-    if (!_people.remove(person)) return false;
-    return _save();
+    final index = _people.indexOf(person);
+    if (index < 0) return false;
+    _people.removeAt(index);
+    if (await _save()) return true;
+    _people.insert(index, person);
+    return false;
   }
 
-  Future<bool> _save() => _prefs!.setStringList(
+  Future<bool> _save() async {
+    final prefs = _prefs;
+    if (prefs == null) return false;
+    try {
+      return await prefs.setStringList(
         _peopleKey,
         _people.map((p) => p.encode()).toList(),
       );
+    } on Exception {
+      return false;
+    }
+  }
 
   Future<void> visit(DateTime local) async {
     // Count civil dates even across 23/25-hour daylight saving days.
@@ -81,13 +95,21 @@ class ReadingHistory {
     if (_lastDay == day) return;
     _count = _lastDay == day - 1 ? _count + 1 : 1;
     _lastDay = day;
-    await _prefs!.setStringList(_streakKey, ['$day', '$_count']);
+    try {
+      await _prefs?.setStringList(_streakKey, ['$day', '$_count']);
+    } on Exception {
+      // Keep this session's badge even when device storage is unavailable.
+    }
   }
 
-  Future<void> clear() async {
+  void resetInMemory() {
     _people.clear();
     _lastDay = null;
     _count = 0;
+  }
+
+  Future<void> clear() async {
+    resetInMemory();
     final prefs = _prefs ?? await SharedPreferences.getInstance();
     await Future.wait([prefs.remove(_peopleKey), prefs.remove(_streakKey)]);
   }
