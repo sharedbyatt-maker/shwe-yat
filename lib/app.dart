@@ -139,6 +139,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
     // Wrap each asset loader individually so one bad JSON never freezes startup.
     await Future.wait<void>([
       _holidayService.load().catchError((_) {}),
+      _horoscopeService.history.load().catchError((_) {}),
       _horoscopeService.load().catchError((_) {}),
       _dreamService.load().catchError((_) {}),
     ]);
@@ -268,6 +269,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
   Future<void> _handleClearLocalData() async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      await _horoscopeService.history.clear();
       await prefs.clear();
     } catch (_) {
       // Ignore storage errors.
@@ -290,6 +292,8 @@ class _ShweYatAppState extends State<ShweYatApp> {
         dailyHoroscopeReminder: true,
         sabbathEveReminder: true,
       );
+      _externalTabIndex = null;
+      _externalHoroscopeSubTab = null;
       _weather = null;
       _weatherOfflineFallback = false;
       _earthquakeSnapshot = null;

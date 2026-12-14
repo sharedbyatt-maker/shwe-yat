@@ -17,7 +17,7 @@ class WeatherService {
 
   static const Duration cacheTtl = Duration(minutes: 30);
   static const String userAgent =
-      'ShweYat/1.0 (https://github.com/sharedbyatt-maker/shwe-yat)';
+      'ShweYat/1.0 (mailto:support@sharedbyatt.com)';
 
   static String _cacheKey(String cityId) => 'weather_cache_v1_$cityId';
 
@@ -146,11 +146,14 @@ class WeatherService {
     final timeseries =
         properties['timeseries'] as List<dynamic>? ?? const <dynamic>[];
 
+    if (timeseries.isEmpty) {
+      throw const FormatException('Empty MET forecast');
+    }
     final cityOffset = city.utcOffsetMinutes != null
         ? Duration(minutes: city.utcOffsetMinutes!)
         : DateTime.now().timeZoneOffset;
 
-    double currentTemp = 0.0;
+    double? currentTemp;
     int currentCode = 2;
     double currentPrecipMm = 0.0;
 
@@ -168,7 +171,9 @@ class WeatherService {
       final instant = data['instant'] as Map<String, dynamic>? ?? const {};
       final instantDetails =
           instant['details'] as Map<String, dynamic>? ?? const {};
-      final temp = (instantDetails['air_temperature'] as num?)?.toDouble();
+      final value = instantDetails['air_temperature'];
+      if (value is! num || !value.isFinite) continue;
+      final temp = value.toDouble();
 
       final next1h = data['next_1_hours'] as Map<String, dynamic>?;
       final next6h = data['next_6_hours'] as Map<String, dynamic>?;
@@ -193,8 +198,8 @@ class WeatherService {
 
       final wmoCode = WmoWeatherInfo.wmoCodeFromMetNorwaySymbol(symbol);
 
-      if (i == 0) {
-        currentTemp = temp ?? 0.0;
+      if (currentTemp == null) {
+        currentTemp = temp;
         currentCode = wmoCode;
         currentPrecipMm = precipAmount;
       }
@@ -207,27 +212,29 @@ class WeatherService {
           date: DateTime(cityLocal.year, cityLocal.month, cityLocal.day),
         ),
       );
-      if (temp != null) {
-        bucket.addTemp(temp);
-      }
+      bucket.addTemp(temp);
       bucket.addWeather(wmoCode, precipAmount, hour: cityLocal.hour);
     }
 
+    final temperature = currentTemp;
+    if (temperature == null) {
+      throw const FormatException('No usable MET temperature');
+    }
     final sortedKeys = dailyBuckets.keys.toList()..sort();
     final forecast = sortedKeys.take(7).map((k) {
       final b = dailyBuckets[k]!;
       return DailyForecast(
         date: b.date,
         weatherCode: b.representativeCode,
-        tempMax: b.maxTemp ?? currentTemp,
-        tempMin: b.minTemp ?? currentTemp,
+        tempMax: b.maxTemp ?? temperature,
+        tempMin: b.minTemp ?? temperature,
         precipitationMm: b.maxPrecipMm,
       );
     }).toList();
 
     return WeatherReport(
       cityId: city.id,
-      currentTemp: currentTemp,
+      currentTemp: temperature,
       weatherCode: currentCode,
       precipitationMm: currentPrecipMm,
       daily: forecast,

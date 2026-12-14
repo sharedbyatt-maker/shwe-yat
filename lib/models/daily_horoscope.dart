@@ -10,6 +10,10 @@ class DailyHoroscope {
     required this.date,
     required this.alignment,
     required this.starRating,
+    this.scores = const {},
+    this.luckyTime = '',
+    this.avoidTip = '',
+    this.quote = '',
     required this.summary,
     required this.work,
     required this.money,
@@ -29,6 +33,10 @@ class DailyHoroscope {
   /// Driven by planetary alignment: 5 = Friend/Harmony, 4 = Neutral, 3 = Caution/Enemy.
   final int starRating;
 
+  final Map<String, int> scores;
+  final String luckyTime;
+  final String avoidTip;
+  final String quote;
   final String summary;
   final String work;
   final String money;

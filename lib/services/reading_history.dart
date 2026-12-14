@@ -1,0 +1,94 @@
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../models/user_profile.dart';
+
+class ReadingProfile {
+  const ReadingProfile(this.name, this.birthDate, {this.afternoon = false});
+
+  final String name;
+  final DateTime birthDate;
+  final bool afternoon;
+
+  MyanmarSign get sign => MyanmarSign.fromBirthDate(
+        birthDate,
+        isWednesdayAfternoon: afternoon,
+      );
+
+  String encode() => jsonEncode([name, birthDate.toIso8601String(), afternoon]);
+
+  static ReadingProfile decode(String raw) {
+    final row = jsonDecode(raw) as List<dynamic>;
+    return ReadingProfile(
+      row[0] as String,
+      DateTime.parse(row[1] as String),
+      afternoon: row[2] as bool,
+    );
+  }
+}
+
+/// The existing onboarding profile occupies the first of five slots.
+/// One streak belongs to the reader regardless of whose sign is viewed.
+class ReadingHistory {
+  static const maxExtras = 4;
+  static const _peopleKey = 'horoscope_people_v1';
+  static const _streakKey = 'horoscope_streak_v1';
+  final List<ReadingProfile> _people = [];
+  List<ReadingProfile> get people => List.unmodifiable(_people);
+  SharedPreferences? _prefs;
+  int? _lastDay;
+  int _count = 0;
+  int get count => _count;
+
+  Future<void> load() async {
+    final prefs = await SharedPreferences.getInstance();
+    _prefs = prefs;
+    _people.clear();
+    for (final raw in (prefs.getStringList(_peopleKey) ?? <String>[])
+        .take(maxExtras)) {
+      try {
+        _people.add(ReadingProfile.decode(raw));
+      } on Object {
+        // A malformed entry must not hide other family members.
+        continue;
+      }
+    }
+    final pair = prefs.getStringList(_streakKey);
+    _lastDay = pair?.length == 2 ? int.tryParse(pair![0]) : null;
+    _count = _lastDay == null ? 0 : int.tryParse(pair![1]) ?? 0;
+  }
+
+  Future<bool> add(ReadingProfile person) async {
+    if (_people.length >= maxExtras || person.name.trim().isEmpty) return false;
+    _people.add(person);
+    return _save();
+  }
+
+  Future<bool> remove(ReadingProfile person) async {
+    if (!_people.remove(person)) return false;
+    return _save();
+  }
+
+  Future<bool> _save() => _prefs!.setStringList(
+        _peopleKey,
+        _people.map((p) => p.encode()).toList(),
+      );
+
+  Future<void> visit(DateTime local) async {
+    // Count civil dates even across 23/25-hour daylight saving days.
+    final day = DateTime.utc(local.year, local.month, local.day)
+        .difference(DateTime.utc(1970))
+        .inDays;
+    if (_lastDay == day) return;
+    _count = _lastDay == day - 1 ? _count + 1 : 1;
+    _lastDay = day;
+    await _prefs!.setStringList(_streakKey, ['$day', '$_count']);
+  }
+
+  Future<void> clear() async {
+    _people.clear();
+    _lastDay = null;
+    _count = 0;
+    final prefs = _prefs ?? await SharedPreferences.getInstance();
+    await Future.wait([prefs.remove(_peopleKey), prefs.remove(_streakKey)]);
+  }
+}
