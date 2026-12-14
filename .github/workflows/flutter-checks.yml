@@ -2,7 +2,7 @@ name: Shwe Yat Flutter checks
 on:
   pull_request:
     branches: [main]
-    paths: ['lib/**', 'test/**', 'assets/data/horoscope_templates.json', 'pubspec.*']
+    paths: ['lib/**', 'test/**', 'assets/data/**', 'pubspec.*']
 permissions:
   contents: read
 jobs:

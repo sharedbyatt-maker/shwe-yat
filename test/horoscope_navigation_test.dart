@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shwe_yat/app.dart';
@@ -11,8 +12,9 @@ import 'package:shwe_yat/widgets/baydin/mahabote_view.dart';
 import 'package:shwe_yat/widgets/baydin/weekly_view.dart';
 
 void main() {
-  testWidgets('only visits count, switch readings and clear through app',
-      (tester) async {
+  testWidgets('only visits count, switch readings and clear through app', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final service = HoroscopeService();
     final history = service.history;
@@ -42,12 +44,14 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
     }
 
-    await tester.pumpWidget(ShweYatApp(
-      initialProfile: owner,
-      enableNetworkOnBoot: false,
-      dreamService: dreams,
-      horoscopeService: service,
-    ));
+    await tester.pumpWidget(
+      ShweYatApp(
+        initialProfile: owner,
+        enableNetworkOnBoot: false,
+        dreamService: dreams,
+        horoscopeService: service,
+      ),
+    );
     await render();
     expect(history.count, 0);
     Future<void> tap(String text) async {
@@ -62,18 +66,37 @@ void main() {
     expect(find.text(today.summary), findsOneWidget);
     expect(find.text(today.quote), findsOneWidget);
     await tap('တစ်ပတ်စာ');
-    expect(tester.widget<WeeklyView>(find.byType(WeeklyView)).viewedSign,
-        mother.sign);
+    expect(
+      tester.widget<WeeklyView>(find.byType(WeeklyView)).viewedSign,
+      mother.sign,
+    );
     await tap('မဟာဘုတ်');
-    DateTime? selectedBirth() =>
-        tester.widget<MahaboteView>(find.byType(MahaboteView)).profile.birthDate;
+    DateTime? selectedBirth() => tester
+        .widget<MahaboteView>(find.byType(MahaboteView))
+        .profile
+        .birthDate;
     expect(selectedBirth(), mother.birthDate);
     await tap('ကိုယ်တိုင်');
     expect(selectedBirth(), owner.birthDate);
     expect(history.count, 1);
 
     final shell = tester.widget<MainShell>(find.byType(MainShell));
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('fortune_v1_self', ['2026-12-14', '3']);
+    await prefs.setBool('chant_star_1', true);
+    await prefs.setInt('chant_count_1', 3);
+    await prefs.setInt('ads_last_open', 10);
+    shell.adService.pacing.actions = 4;
     await shell.onClearLocalData();
+    expect(shell.adService.pacing.actions, 0);
+    for (final key in [
+      "fortune_v1_self",
+      "chant_star_1",
+      "chant_count_1",
+      "ads_last_open",
+    ]) {
+      expect(prefs.containsKey(key), false);
+    }
     await render();
     expect(history.people, isEmpty);
     expect(history.count, 0);

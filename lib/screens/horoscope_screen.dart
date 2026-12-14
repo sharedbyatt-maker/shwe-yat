@@ -1,16 +1,24 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../core/baydin/baydin_engine.dart';
 import '../models/daily_horoscope.dart';
 import '../models/user_profile.dart';
 import '../services/ad_service.dart';
 import '../services/analytics_service.dart';
+import '../services/baydin_store.dart';
 import '../services/horoscope_service.dart';
-import '../theme/app_theme.dart';
 import '../services/reading_history.dart';
+import '../theme/app_theme.dart';
 import '../widgets/baydin/compatibility_view.dart';
+import '../widgets/baydin/destiny_card.dart';
 import '../widgets/baydin/mahabote_view.dart';
 import '../widgets/baydin/weekly_view.dart';
 import '../widgets/share_card_modal.dart';
+import 'chant_screen.dart';
+import 'fortune_screen.dart';
+import 'number_screen.dart';
+import 'wallpaper_screen.dart';
 
 /// Top sub-sections inside the `ဟောစာတမ်း` Pro Suite.
 enum HoroscopeSubTab {
@@ -35,11 +43,13 @@ class HoroscopeScreen extends StatefulWidget {
     required this.horoscopeService,
     required this.adService,
     required this.analytics,
+    this.onUpdateProfile,
     this.active = true,
     this.externalSubTab,
     this.externalSubTabToken = 0,
   });
 
+  final ValueChanged<UserProfile>? onUpdateProfile;
   final bool active;
   final UserProfile profile;
   final HoroscopeService horoscopeService;
@@ -110,6 +120,95 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
     } else {
       _storageError();
     }
+  }
+
+  Future<void> _addBirth() async {
+    final person = await showDialog<ReadingProfile>(
+      context: context,
+      builder: (_) => const _ProfileDialog(owner: true),
+    );
+    if (!mounted || person == null) return;
+    widget.onUpdateProfile?.call(
+      widget.profile.copyWith(birthDate: person.birthDate, sign: person.sign),
+    );
+  }
+
+  bool _opening = false;
+  Future<void> _openTool(int index) async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      final store = BaydinStore(await SharedPreferences.getInstance());
+      if (!mounted) return;
+      final sign = _selected?.sign ?? widget.profile.sign;
+      final ads = widget.adService;
+      final page = switch (index) {
+        0 => FortuneScreen(_selected?.id ?? 'self', store, ads),
+        1 => NumberScreen(sign, ads),
+        2 => WallpaperScreen(sign, ads),
+        _ => ChantScreen(store),
+      };
+      ads.completedAction();
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute(
+          builder: (_) => index == 3 ? page : _ToolRoute(ads: ads, child: page),
+        ),
+      );
+    } finally {
+      _opening = false;
+    }
+  }
+
+  Widget _hub(BuildContext context) {
+    const tools = [
+      (Icons.auto_awesome, 'ကံတုတ်ဆွဲ'),
+      (Icons.numbers, 'ဖုန်း / ယာဉ်နံပါတ်'),
+      (Icons.wallpaper, 'ကံပွင့် Wallpaper'),
+      (Icons.menu_book_outlined, 'ဂါထာတော်များ'),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('ဗေဒင်ကိရိယာများ', style: Theme.of(context).textTheme.titleMedium),
+        for (final start in [0, 2])
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final i in [start, start + 1])
+                  Expanded(
+                    child: Card(
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        key: ValueKey('baydin-$i'),
+                        onTap: () => _openTool(i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 12,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(tools[i].$1, color: ShweYatColors.goldMuted),
+                              const SizedBox(height: 6),
+                              Text(
+                                tools[i].$2,
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.labelLarge,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 16),
+      ],
+    );
   }
 
   void _storageError() {
@@ -211,7 +310,9 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
         case RewardedAdOutcome.dismissedBeforeReward:
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('ကြော်ငြာပြီးဆုံးအောင် ကြည့်ရှုမှ ယတြာဖွင့်ပေးနိုင်ပါမည်'),
+              content: Text(
+                'ကြော်ငြာပြီးဆုံးအောင် ကြည့်ရှုမှ ယတြာဖွင့်ပေးနိုင်ပါမည်',
+              ),
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -244,8 +345,22 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
     final person = _selected;
     final readingProfile = person == null
         ? widget.profile
-        : widget.profile.copyWith(birthDate: person.birthDate, sign: person.sign);
+        : widget.profile.copyWith(
+            birthDate: person.birthDate,
+            sign: person.sign,
+          );
 
+    final birth = readingProfile.birthDate;
+    final active =
+        person ??
+        (birth == null
+            ? null
+            : ReadingProfile(
+                'ကိုယ်တိုင်',
+                birth,
+                afternoon: readingProfile.sign == MyanmarSign.rahu,
+                id: 'self',
+              ));
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: Column(
@@ -298,8 +413,10 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                 color: ShweYatColors.goldMuted.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Text('🔥 ${_history.count} ရက်ဆက်တိုက်',
-                  style: theme.textTheme.labelMedium),
+              child: Text(
+                '🔥 ${_history.count} ရက်ဆက်တိုက်',
+                style: theme.textTheme.labelMedium,
+              ),
             ),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -357,8 +474,9 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                           maxLines: 1,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight:
-                                selected ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight: selected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                             color: selected
                                 ? Colors.white
                                 : theme.textTheme.bodySmall?.color,
@@ -374,31 +492,48 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
 
           const SizedBox(height: 14),
 
+          if (_subTab == HoroscopeSubTab.today) ...[
+            if (active != null &&
+                active.birthDate.year >= 1920 &&
+                active.birthDate.year <= 2035)
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 240),
+                child: DestinyCard(active.destiny, key: ValueKey(active.id)),
+              )
+            else if (widget.onUpdateProfile != null)
+              OutlinedButton(
+                onPressed: _addBirth,
+                child: const Text('ကံကြမ္မာ အကျဉ်းချုပ်အတွက် မွေးနေ့ထည့်ပါ'),
+              ),
+            const SizedBox(height: 12),
+            _hub(context),
+          ],
           // Active Sub-Section Content
           switch (_subTab) {
             HoroscopeSubTab.today => _buildTodayContent(
-                context: context,
-                theme: theme,
-                isDark: isDark,
-                horoscope: horoscope,
-              ),
+              context: context,
+              theme: theme,
+              isDark: isDark,
+              horoscope: horoscope,
+            ),
             HoroscopeSubTab.weekly => WeeklyView(
-                viewedSign: _viewedSign,
-                horoscopeService: widget.horoscopeService,
-                onSelectSign: (sign) {
-                  setState(() => _viewedSign = sign);
-                  widget.analytics.logHoroscopeViewed(sign.id);
-                },
-              ),
+              viewedSign: _viewedSign,
+              horoscopeService: widget.horoscopeService,
+              onSelectSign: (sign) {
+                setState(() => _viewedSign = sign);
+                widget.analytics.logHoroscopeViewed(sign.id);
+              },
+            ),
             HoroscopeSubTab.mahabote => MahaboteView(
-                key: ValueKey(person),
-                profile: readingProfile,
-              ),
+              key: ValueKey(person),
+              profile: readingProfile,
+            ),
             HoroscopeSubTab.compatibility => CompatibilityView(
-                key: ValueKey(person),
-                profile: readingProfile,
-                analytics: widget.analytics,
-              ),
+              ads: widget.adService,
+              key: ValueKey(person),
+              profile: readingProfile,
+              analytics: widget.analytics,
+            ),
           },
 
           const SizedBox(height: 16),
@@ -425,15 +560,13 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
     final alignment = horoscope.alignment;
     final badgeBg = switch (alignment.relation) {
       PlanetaryRelation.innerFriend ||
-      PlanetaryRelation.harmonyPair =>
-        ShweYatColors.goldMuted,
+      PlanetaryRelation.harmonyPair => ShweYatColors.goldMuted,
       PlanetaryRelation.innerEnemy => ShweYatColors.rose,
       PlanetaryRelation.neutral => Colors.white.withValues(alpha: 0.18),
     };
     final badgeFg = switch (alignment.relation) {
       PlanetaryRelation.innerFriend ||
-      PlanetaryRelation.harmonyPair =>
-        const Color(0xFF1C1917),
+      PlanetaryRelation.harmonyPair => const Color(0xFF1C1917),
       PlanetaryRelation.innerEnemy => Colors.white,
       PlanetaryRelation.neutral => ShweYatColors.goldSoft,
     };
@@ -463,15 +596,14 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                 labelStyle: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color:
-                      selected ? Colors.white : theme.colorScheme.onSurface,
+                  color: selected ? Colors.white : theme.colorScheme.onSurface,
                 ),
                 side: BorderSide(
                   color: selected
                       ? ShweYatColors.tealDeep
                       : (isDark
-                          ? ShweYatColors.borderDark
-                          : ShweYatColors.borderLight),
+                            ? ShweYatColors.borderDark
+                            : ShweYatColors.borderLight),
                 ),
               );
             },
@@ -776,8 +908,10 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                               color: Color(0xFF1C1917),
                             ),
                           )
-                        : const Icon(Icons.play_circle_outline_rounded,
-                            size: 18),
+                        : const Icon(
+                            Icons.play_circle_outline_rounded,
+                            size: 18,
+                          ),
                     label: Text(
                       _isUnlocking
                           ? 'ကြော်ငြာဖွင့်နေပါသည်...'
@@ -855,17 +989,18 @@ class _CategoryCard extends StatelessWidget {
                     semanticsLabel: title,
                     value: value,
                     minHeight: 6,
-                    color: isDark ? ShweYatColors.goldMuted : ShweYatColors.tealDeep,
-                    backgroundColor: ShweYatColors.goldMuted.withValues(alpha: 0.18),
+                    color: isDark
+                        ? ShweYatColors.goldMuted
+                        : ShweYatColors.tealDeep,
+                    backgroundColor: ShweYatColors.goldMuted.withValues(
+                      alpha: 0.18,
+                    ),
                   ),
                 ),
               ),
             ],
             const SizedBox(height: 6),
-            Text(
-              text,
-              style: theme.textTheme.bodyMedium,
-            ),
+            Text(text, style: theme.textTheme.bodyMedium),
           ],
         ),
       ),
@@ -874,14 +1009,15 @@ class _CategoryCard extends StatelessWidget {
 }
 
 class _ProfileDialog extends StatefulWidget {
-  const _ProfileDialog();
+  const _ProfileDialog({this.owner = false});
+  final bool owner;
 
   @override
   State<_ProfileDialog> createState() => _ProfileDialogState();
 }
 
 class _ProfileDialogState extends State<_ProfileDialog> {
-  String _name = '';
+  late String _name = widget.owner ? 'ကိုယ်တိုင်' : '';
   DateTime? _birth;
   bool _afternoon = false;
 
@@ -910,21 +1046,24 @@ class _ProfileDialogState extends State<_ProfileDialog> {
         : ReadingProfile(_name, date, afternoon: _afternoon);
     return AlertDialog(
       scrollable: true,
-      title: const Text('မိသားစုဝင် ထည့်မည်'),
+      title: Text(widget.owner ? 'ကိုယ်တိုင်' : 'မိသားစုဝင် ထည့်မည်'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(
-            maxLength: 24,
-            decoration: const InputDecoration(labelText: 'အမည် (ဥပမာ အမေ)'),
-            onChanged: (value) => setState(() => _name = value.trim()),
-          ),
+          if (!widget.owner)
+            TextField(
+              maxLength: 24,
+              decoration: const InputDecoration(labelText: 'အမည် (ဥပမာ အမေ)'),
+              onChanged: (value) => setState(() => _name = value.trim()),
+            ),
           OutlinedButton.icon(
             onPressed: _chooseDate,
             icon: const Icon(Icons.calendar_today_outlined),
-            label: Text(date == null
-                ? 'မွေးနေ့ ရွေးချယ်ပါ'
-                : '${date.day}/${date.month}/${date.year}'),
+            label: Text(
+              date == null
+                  ? 'မွေးနေ့ ရွေးချယ်ပါ'
+                  : '${date.day}/${date.month}/${date.year}',
+            ),
           ),
           if (date?.weekday == DateTime.wednesday)
             SwitchListTile(
@@ -950,4 +1089,30 @@ class _ProfileDialogState extends State<_ProfileDialog> {
       ],
     );
   }
+}
+
+/// Finish the break while the outgoing tool is still visible.
+class _ToolRoute extends StatefulWidget {
+  const _ToolRoute({required this.ads, required this.child});
+  final AdService ads;
+  final Widget child;
+  @override
+  State<_ToolRoute> createState() => _ToolRouteState();
+}
+
+class _ToolRouteState extends State<_ToolRoute> {
+  bool _leaving = false;
+  @override
+  Widget build(BuildContext context) => PopScope<void>(
+    canPop: false,
+    onPopInvokedWithResult: (popped, _) async {
+      if (popped || _leaving) return;
+      _leaving = true;
+      await widget.ads.naturalBreak();
+      if (!context.mounted) return;
+      widget.ads.completedAction();
+      Navigator.of(context).pop();
+    },
+    child: widget.child,
+  );
 }
