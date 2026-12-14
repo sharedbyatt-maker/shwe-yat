@@ -73,7 +73,15 @@ void main() {
     expect(history.count, 1);
 
     final shell = tester.widget<MainShell>(find.byType(MainShell));
+    final prefs=await SharedPreferences.getInstance();
+    await prefs.setStringList('fortune_v1_self',['2026-12-14','3']);
+    await prefs.setBool('chant_star_1',true);
+    await prefs.setInt('chant_count_1',3);
+    await prefs.setInt('ads_last_open',10);
+    shell.adService.pacing.actions=4;
     await shell.onClearLocalData();
+    expect(shell.adService.pacing.actions,0);
+    for(final key in ["fortune_v1_self","chant_star_1","chant_count_1","ads_last_open"]){expect(prefs.containsKey(key),false);}
     await render();
     expect(history.people, isEmpty);
     expect(history.count, 0);

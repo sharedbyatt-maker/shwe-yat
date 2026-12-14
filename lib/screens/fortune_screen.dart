@@ -79,9 +79,9 @@ class _Bamboo extends CustomPainter{
       canvas.save();
       canvas.rotate(i*.077);
       final rise=i==0?Curves.easeOutCubic.transform(((t-.45)/.55).clamp(0.0,1.0))*46:0.0;
-      canvas.translate(i*3,-140+i.abs()*3-rise);
+      canvas.translate(i*3.0,-140+i.abs()*3-rise);
       canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-5,0,10,115),const Radius.circular(4)),paint..color=i.isEven?ShweYatColors.goldMuted:const Color(0xffbe8231));
-      canvas.drawRect(const Rect.fromLTWH(-5,7,10,5),paint..color:ShweYatColors.tealDark);
+      canvas.drawRect(const Rect.fromLTWH(-5,7,10,5),paint..color=ShweYatColors.tealDark);
       canvas.restore();
     }
     const body=Rect.fromLTWH(-43,-94,86,98);
