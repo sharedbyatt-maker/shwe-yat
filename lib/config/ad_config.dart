@@ -53,7 +53,7 @@ class AdConfig {
             testId: "ca-app-pub-3940256099942544/9257395921",
             prodId: const String.fromEnvironment(
               "SHWE_YAT_APP_OPEN_ID",
-              defaultValue: "REPLACE_WITH_ANDROID_OPEN",
+              defaultValue: "ca-app-pub-7351657203026829/8945014191",
             ),
           )
         : "ca-app-pub-3940256099942544/5575463023";
