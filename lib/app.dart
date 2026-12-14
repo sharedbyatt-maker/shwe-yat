@@ -69,7 +69,6 @@ class _ShweYatAppState extends State<ShweYatApp> {
   bool _earthquakeOfflineFallback = false;
   bool _weatherLoading = false;
   bool _weatherOfflineFallback = false;
-  bool _adsReady = false;
   bool _ready = false;
 
   int? _externalTabIndex;
@@ -172,7 +171,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
 
     if (widget.enableNetworkOnBoot) {
       // Initialize UMP consent + MobileAds in background without blocking UI.
-      _initAdsInBackground();
+      _adService.initialize();
       _refreshEarthquakesInBackground();
       if (profile.onboardingCompleted) {
         await _refreshWeatherFor(profile.city);
@@ -189,12 +188,6 @@ class _ShweYatAppState extends State<ShweYatApp> {
     });
   }
 
-  Future<void> _initAdsInBackground() async {
-    await _adService.initialize();
-    if (mounted) {
-      setState(() => _adsReady = _adService.isInitialized);
-    }
-  }
 
   Future<void> _refreshWeatherFor(
     CityPreset city, {
@@ -349,7 +342,6 @@ class _ShweYatAppState extends State<ShweYatApp> {
                       _earthquakeOfflineFallback = res.isOfflineFallback;
                     });
                   },
-                  adsReady: _adsReady,
                   weather: _weather,
                   weatherLoading: _weatherLoading,
                   weatherOfflineFallback: _weatherOfflineFallback,

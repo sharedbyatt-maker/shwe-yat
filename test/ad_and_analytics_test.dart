@@ -6,7 +6,6 @@ import 'package:shwe_yat/services/missing_dream_logger.dart';
 
 void main() {
   group('AdService pacing rules & daily Yadaya persistence', () {
-
     test('persists Yadaya unlock per yyyy-MM-dd and resets next day', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final adService = AdService();

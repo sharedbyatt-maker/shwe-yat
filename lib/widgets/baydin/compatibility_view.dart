@@ -1,7 +1,8 @@
-import '../../services/ad_service.dart';
 import 'package:material_ui/material_ui.dart';
+
 import '../../core/baydin/baydin_engine.dart';
 import '../../models/user_profile.dart';
+import '../../services/ad_service.dart';
 import '../../services/analytics_service.dart';
 import '../../theme/app_theme.dart';
 import '../compatibility_share_card_modal.dart';
@@ -24,17 +25,21 @@ class CompatibilityView extends StatefulWidget {
 }
 
 class _CompatibilityViewState extends State<CompatibilityView> {
-  bool _shown=false;
-  bool _checking=false;
+  bool _shown = false;
+  bool _checking = false;
 
   Future<void> _check() async {
-    if(_checking)return;
-    setState(()=>_checking=true);
+    if (_checking) return;
+    setState(() => _checking = true);
     await widget.ads.naturalBreak();
-    if(!mounted)return;
+    if (!mounted) return;
     widget.ads.completedAction();
-    setState((){_shown=true;_checking=false;});
+    setState(() {
+      _shown = true;
+      _checking = false;
+    });
   }
+
   late MyanmarSign _signA;
   late MyanmarSign _signB;
 
@@ -76,7 +81,12 @@ class _CompatibilityViewState extends State<CompatibilityView> {
                         label: 'ပထမ နေ့နံ',
                         value: _signA,
                         onChanged: (v) {
-                          if (v != null) setState(() { _signA = v; _shown=false; });
+                          if (v != null) {
+                            setState(() {
+                              _signA = v;
+                              _shown = false;
+                            });
+                          }
                         },
                       ),
                     ),
@@ -93,7 +103,12 @@ class _CompatibilityViewState extends State<CompatibilityView> {
                         label: 'ဒုတိယ နေ့နံ',
                         value: _signB,
                         onChanged: (v) {
-                          if (v != null) setState(() { _signB = v; _shown=false; });
+                          if (v != null) {
+                            setState(() {
+                              _signB = v;
+                              _shown = false;
+                            });
+                          }
                         },
                       ),
                     ),
@@ -106,116 +121,121 @@ class _CompatibilityViewState extends State<CompatibilityView> {
 
         const SizedBox(height: 14),
 
-        Center(child:FilledButton(onPressed:_checking||_shown?null:_check,child:const Text('စစ်ဆေးမယ်'))),
-        if(_shown)...[
-        const SizedBox(height:12),
-        // Summary Hero Card
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [ShweYatColors.tealDeep, ShweYatColors.tealDark],
+        Center(
+          child: FilledButton(
+            onPressed: _checking || _shown ? null : _check,
+            child: const Text('စစ်ဆေးမယ်'),
+          ),
+        ),
+        if (_shown) ...[
+          const SizedBox(height: 12),
+          // Summary Hero Card
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [ShweYatColors.tealDeep, ShweYatColors.tealDark],
+              ),
+              borderRadius: BorderRadius.circular(18),
             ),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '${report.signA.nameMm} ♥ ${report.signB.nameMm}',
-                      style: const TextStyle(
-                        fontSize: 18,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${report.signA.nameMm} ♥ ${report.signB.nameMm}',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ShweYatColors.goldMuted,
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Text(
+                        report.pairMnemonicMm,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1C1917),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  report.sharedAdviceMm,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: Colors.white.withValues(alpha: 0.92),
+                    height: 1.55,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => CompatibilityShareCardModal.show(
+                      context,
+                      report: report,
+                      analytics: widget.analytics,
+                    ),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: ShweYatColors.goldMuted,
+                      foregroundColor: const Color(0xFF1C1917),
+                    ),
+                    icon: const Icon(Icons.share_rounded, size: 17),
+                    label: const Text(
+                      'တွဲဖက် Share Card ထုတ်မည် (4:5)',
+                      style: TextStyle(
+                        fontSize: 12.5,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
                       ),
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: ShweYatColors.goldMuted,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Text(
-                      report.pairMnemonicMm,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1C1917),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                report.sharedAdviceMm,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  color: Colors.white.withValues(alpha: 0.92),
-                  height: 1.55,
                 ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () => CompatibilityShareCardModal.show(
-                    context,
-                    report: report,
-                    analytics: widget.analytics,
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: ShweYatColors.goldMuted,
-                    foregroundColor: const Color(0xFF1C1917),
-                  ),
-                  icon: const Icon(Icons.share_rounded, size: 17),
-                  label: const Text(
-                    'တွဲဖက် Share Card ထုတ်မည် (4:5)',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
 
-        const SizedBox(height: 14),
+          const SizedBox(height: 14),
 
-        // Love / Marriage Compatibility Card (ဓမ္မာ-သောက-အင်းဝ-ရာဇာ)
-        _CompatDetailCard(
-          icon: Icons.favorite_outline_rounded,
-          title: 'အချစ်ရေး / အိမ်ထောင်ရေး (ဓမ္မာ-သောက-အင်းဝ-ရာဇာ)',
-          badge: report.loveBadgeMm,
-          score: report.loveScore,
-          body: report.loveSummaryMm,
-          isDark: isDark,
-        ),
+          // Love / Marriage Compatibility Card (ဓမ္မာ-သောက-အင်းဝ-ရာဇာ)
+          _CompatDetailCard(
+            icon: Icons.favorite_outline_rounded,
+            title: 'အချစ်ရေး / အိမ်ထောင်ရေး (ဓမ္မာ-သောက-အင်းဝ-ရာဇာ)',
+            badge: report.loveBadgeMm,
+            score: report.loveScore,
+            body: report.loveSummaryMm,
+            isDark: isDark,
+          ),
 
-        const SizedBox(height: 10),
+          const SizedBox(height: 10),
 
-        // Friendship / Business Compatibility Card (အတွင်းမိတ် / အတွင်းရန်)
-        _CompatDetailCard(
-          icon: Icons.handshake_outlined,
-          title: 'မိတ်ဆွေ / စီးပွားဖက် (အတွင်းမိတ် • အတွင်းရန်)',
-          badge: report.businessBadgeMm,
-          score: report.businessScore,
-          body: report.businessSummaryMm,
-          isDark: isDark,
-        ),
-      ],
+          // Friendship / Business Compatibility Card (အတွင်းမိတ် / အတွင်းရန်)
+          _CompatDetailCard(
+            icon: Icons.handshake_outlined,
+            title: 'မိတ်ဆွေ / စီးပွားဖက် (အတွင်းမိတ် • အတွင်းရန်)',
+            badge: report.businessBadgeMm,
+            score: report.businessScore,
+            body: report.businessSummaryMm,
+            isDark: isDark,
+          ),
+        ],
       ],
     );
   }
@@ -256,8 +276,9 @@ class _SignDropdown extends StatelessWidget {
             child: DropdownButton<MyanmarSign>(
               value: value,
               isExpanded: true,
-              dropdownColor:
-                  isDark ? ShweYatColors.cardDark : ShweYatColors.cardLight,
+              dropdownColor: isDark
+                  ? ShweYatColors.cardDark
+                  : ShweYatColors.cardLight,
               items: MyanmarSign.values
                   .map(
                     (s) => DropdownMenuItem<MyanmarSign>(

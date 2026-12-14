@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 /// Design tokens matching `docs/ui_prototype.html` and `docs/PLAN_v2.md`.
 class ShweYatColors {
@@ -51,21 +50,18 @@ class ShweYatTheme {
   const ShweYatTheme._();
 
   static TextTheme _buildTextTheme(TextTheme base, Color primary, Color secondary) {
-    final interFamily = GoogleFonts.inter().fontFamily;
-    final fallback = <String>[
-      ?interFamily,
+    const fallback = <String>[
       'Inter',
       'sans-serif',
     ];
 
     TextStyle? applyStyle(TextStyle? style, {required Color color, double height = 1.55}) {
       if (style == null) return null;
-      return GoogleFonts.notoSansMyanmar(
-        textStyle: style.copyWith(
+      return style.copyWith(
+          fontFamily:'Noto Sans Myanmar',
           color: color,
           height: height,
           fontFamilyFallback: fallback,
-        ),
       );
     }
 

@@ -1,11 +1,23 @@
-import '../core/baydin/destiny.dart';
 import 'dart:convert';
 import 'dart:math';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/baydin/destiny.dart';
 import '../models/user_profile.dart';
 
 class ReadingProfile {
-  ReadingProfile(this.name,this.birthDate,{this.afternoon=false,String? id}):id=id??base64Url.encode(List.generate(12,(_)=>Random.secure().nextInt(256)));
+  ReadingProfile(
+    this.name,
+    this.birthDate, {
+    this.afternoon = false,
+    String? id,
+  }) : id =
+           id ??
+           base64Url.encode(
+             List.generate(12, (_) => _random.nextInt(256)),
+           );
+  static final _random = Random.secure();
   final String id;
 
   final String name;
@@ -14,12 +26,11 @@ class ReadingProfile {
 
   Destiny get destiny => Destiny(birthDate, sign);
 
-  MyanmarSign get sign => MyanmarSign.fromBirthDate(
-        birthDate,
-        isWednesdayAfternoon: afternoon,
-      );
+  MyanmarSign get sign =>
+      MyanmarSign.fromBirthDate(birthDate, isWednesdayAfternoon: afternoon);
 
-  String encode() => jsonEncode([name, birthDate.toIso8601String(), afternoon,id]);
+  String encode() =>
+      jsonEncode([name, birthDate.toIso8601String(), afternoon, id]);
 
   static ReadingProfile decode(String raw) {
     final row = jsonDecode(raw) as List<dynamic>;
@@ -27,7 +38,7 @@ class ReadingProfile {
       row[0] as String,
       DateTime.parse(row[1] as String),
       afternoon: row[2] as bool,
-      id: row.length>3?row[3] as String:null,
+      id: row.length > 3 ? row[3] as String : null,
     );
   }
 }
@@ -49,16 +60,21 @@ class ReadingHistory {
     final prefs = await SharedPreferences.getInstance();
     _prefs = prefs;
     _people.clear();
-    for (final raw in (prefs.getStringList(_peopleKey) ?? <String>[])
-        .take(maxExtras)) {
+    final stored = prefs.getStringList(_peopleKey) ?? <String>[];
+    bool migrated = false;
+    for (final raw in stored.take(maxExtras)) {
       try {
-        _people.add(ReadingProfile.decode(raw));
+        final member=ReadingProfile.decode(raw);
+        _people.add(member);
+        if(member.encode()!=raw) migrated=true;
       } on Object {
         // A malformed entry must not hide other family members.
         continue;
       }
     }
-    if (_people.isNotEmpty && _people.first.encode()!=prefs.getStringList(_peopleKey)?.first) {await _save();}
+    if (migrated) {
+      await _save();
+    }
     final pair = prefs.getStringList(_streakKey);
     _lastDay = pair?.length == 2 ? int.tryParse(pair![0]) : null;
     _count = _lastDay == null ? 0 : int.tryParse(pair![1]) ?? 0;
@@ -76,7 +92,7 @@ class ReadingHistory {
     final index = _people.indexOf(person);
     if (index < 0) return false;
     _people.removeAt(index);
-    if(await _save()){
+    if (await _save()) {
       await _prefs?.remove('fortune_v1_${person.id}');
       return true;
     }
@@ -99,9 +115,11 @@ class ReadingHistory {
 
   Future<void> visit(DateTime local) async {
     // Count civil dates even across 23/25-hour daylight saving days.
-    final day = DateTime.utc(local.year, local.month, local.day)
-        .difference(DateTime.utc(1970))
-        .inDays;
+    final day = DateTime.utc(
+      local.year,
+      local.month,
+      local.day,
+    ).difference(DateTime.utc(1970)).inDays;
     if (_lastDay == day) return;
     _count = _lastDay == day - 1 ? _count + 1 : 1;
     _lastDay = day;

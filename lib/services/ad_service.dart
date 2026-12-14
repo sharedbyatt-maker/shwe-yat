@@ -1,26 +1,26 @@
-import 'ad_pacing.dart';
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../config/ad_config.dart';
+import 'ad_pacing.dart';
 
-enum RewardedAdOutcome {
-  unlocked,
-  dismissedBeforeReward,
-  unavailable,
-}
+enum RewardedAdOutcome { unlocked, dismissedBeforeReward, unavailable }
 
-/// Manages UMP consent (worldwide UK/EU compliance), MobileAds initialization,
-/// frequency-capped Interstitial ads, and Rewarded ads for daily Yadaya unlock.
+/// Manages UMP consent, MobileAds initialization,
+/// full-screen pacing, preloads and explicit rewarded unlocks.
 class AdService extends ChangeNotifier {
   static const String _yadayaUnlockedDateKey = 'yadaya_unlocked_date_v1';
-  final pacing=AdPacing(DateTime.now());
-  bool _initialized=false, _canRequestAds=false, _privacyOptionsRequired=false;
-  bool _disposed=false, _busy=false, _privacy=false;
-  int _generation=0;
-  final _ready=<FullScreenKind, (AdWithoutView, DateTime)>{};
-  final _loading=<FullScreenKind>{};
+  final pacing = AdPacing(DateTime.now());
+  bool _initialized = false,
+      _canRequestAds = false,
+      _privacyOptionsRequired = false;
+  bool _disposed = false, _busy = false, _privacy = false;
+  int _generation = 0;
+  final _ready = <FullScreenKind, (AdWithoutView, DateTime)>{};
+  final _loading = <FullScreenKind>{};
   bool get isInitialized => _initialized;
   bool get canRequestAds => _canRequestAds;
   bool get isPrivacyOptionsRequired => _privacyOptionsRequired;
@@ -57,172 +57,246 @@ class AdService extends ChangeNotifier {
   /// Runs UMP consent flow (required for UK/EU diaspora users) and initializes
   /// MobileAds SDK. Fails gracefully when offline.
   Future<void> initialize() async {
-    if(_initialized||_disposed||!AdConfig.isSupportedMobilePlatform)return;
+    if (_initialized || _disposed || !AdConfig.isSupportedMobilePlatform) {
+      return;
+    }
     try {
       await pacing.begin(await SharedPreferences.getInstance());
-      final done=Completer<void>();
-      void finish(){if(!done.isCompleted)done.complete();}
-      ConsentInformation.instance.requestConsentInfoUpdate(ConsentRequestParameters(),() async {
-        try {
-          await ConsentForm.loadAndShowConsentFormIfRequired((_)=>finish());
-        } catch(_){finish();}
-      },(_)=>finish());
+      final done = Completer<void>();
+      void finish() {
+        if (!done.isCompleted) done.complete();
+      }
+
+      ConsentInformation.instance.requestConsentInfoUpdate(
+        ConsentRequestParameters(),
+        () async {
+          try {
+            await ConsentForm.loadAndShowConsentFormIfRequired((_) => finish());
+          } catch (_) {
+            finish();
+          }
+        },
+        (_) => finish(),
+      );
       await done.future;
-      if(!_disposed)await _refreshConsent();
-    }catch(_){_invalidate();}
+      if (!_disposed) await _refreshConsent();
+    } catch (_) {
+      _invalidate();
+    }
   }
 
   Future<void> _refreshConsent() async {
-    final ump=ConsentInformation.instance;
-    _privacyOptionsRequired=await ump.getPrivacyOptionsRequirementStatus()==PrivacyOptionsRequirementStatus.required;
-    final allowed=await ump.canRequestAds();
-    if(allowed&&!_initialized){
+    final ump = ConsentInformation.instance;
+    _privacyOptionsRequired =
+        await ump.getPrivacyOptionsRequirementStatus() ==
+        PrivacyOptionsRequirementStatus.required;
+    final allowed = await ump.canRequestAds();
+    if (allowed && !_initialized) {
       await MobileAds.instance.initialize();
-      _initialized=true;
+      _initialized = true;
     }
-    if(_disposed)return;
-    _canRequestAds=allowed;
-    if(allowed)_prime();
+    if (_disposed) return;
+    _canRequestAds = allowed;
+    if (allowed) _prime();
     notifyListeners();
   }
 
-  void _invalidate(){
+  void _invalidate() {
     _generation++;
-    _canRequestAds=false;
+    _canRequestAds = false;
     _loading.clear();
-    for(final item in _ready.values){item.$1.dispose();}
+    for (final item in _ready.values) {
+      item.$1.dispose();
+    }
     _ready.clear();
-    if(!_disposed) notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> showPrivacyOptionsForm() async {
-    if(_disposed||_busy||_privacy||!AdConfig.isSupportedMobilePlatform)return;
-    _privacy=true;
+    if (_disposed || _busy || _privacy || !AdConfig.isSupportedMobilePlatform) {
+      return;
+    }
+    _privacy = true;
     _invalidate();
-    try{
-      final done=Completer<void>();
-      ConsentForm.showPrivacyOptionsForm((_){if(!done.isCompleted)done.complete();});
+    try {
+      final done = Completer<void>();
+      ConsentForm.showPrivacyOptionsForm((_) {
+        if (!done.isCompleted) done.complete();
+      });
       await done.future;
-      if(!_disposed)await _refreshConsent();
-    }catch(_){_invalidate();}finally{_privacy=false;}
+      if (!_disposed) await _refreshConsent();
+    } catch (_) {
+      _invalidate();
+    } finally {
+      _privacy = false;
+    }
   }
 
-  bool get _allowed=>!_disposed&&_initialized&&_canRequestAds;
-  bool get canResume=>_allowed&&!_busy&&!_privacy;
+  bool get _allowed => !_disposed && _initialized && _canRequestAds;
+  bool get canResume => _allowed && !_busy && !_privacy;
 
-  void _prime(){
-    if(!_allowed)return;
-    for(final kind in FullScreenKind.values){
-      if(pacing.first&&kind!=FullScreenKind.rewarded)continue;
-      final item=_ready[kind];
-      final lifetime=kind==FullScreenKind.appOpen?AdPacing.openInterval:const Duration(hours:1);
-      if(item!=null){
-        if(DateTime.now().difference(item.$2)<lifetime)continue;
+  void _prime() {
+    if (!_allowed) return;
+    for (final kind in FullScreenKind.values) {
+      if (pacing.first && kind != FullScreenKind.rewarded) continue;
+      final item = _ready[kind];
+      final lifetime = kind == FullScreenKind.appOpen
+          ? AdPacing.openInterval
+          : const Duration(hours: 1);
+      if (item != null) {
+        if (DateTime.now().difference(item.$2) < lifetime) continue;
         _ready.remove(kind);
         item.$1.dispose();
       }
-      if(_loading.add(kind))_load(kind,_generation);
+      if (_loading.add(kind)) _load(kind, _generation);
     }
   }
 
-  Future<void> _load(FullScreenKind kind,int generation) async {
-    void failed(){if(_generation==generation)_loading.remove(kind);}
-    void loaded(AdWithoutView ad){
+  Future<void> _load(FullScreenKind kind, int generation) async {
+    void failed() {
+      if (_generation == generation) _loading.remove(kind);
+    }
+
+    void loaded(AdWithoutView ad) {
       failed();
-      if(!_allowed||generation!=_generation){ad.dispose();return;}
-      _ready[kind]=(ad,DateTime.now());
-    }
-    const request=AdRequest();
-    try{
-      switch(kind){
-        case FullScreenKind.appOpen:
-          await AppOpenAd.load(adUnitId:AdConfig.appOpenAdUnitId,request:request,adLoadCallback:AppOpenAdLoadCallback(onAdLoaded:loaded,onAdFailedToLoad:(_)=>failed()));
-        case FullScreenKind.interstitial:
-          await InterstitialAd.load(adUnitId:AdConfig.interstitialUnitId,request:request,adLoadCallback:InterstitialAdLoadCallback(onAdLoaded:loaded,onAdFailedToLoad:(_)=>failed()));
-        case FullScreenKind.rewarded:
-          await RewardedAd.load(adUnitId:AdConfig.rewardedUnitId,request:request,rewardedAdLoadCallback:RewardedAdLoadCallback(onAdLoaded:loaded,onAdFailedToLoad:(_)=>failed()));
+      if (!_allowed || generation != _generation) {
+        ad.dispose();
+        return;
       }
-    }catch(_){failed();}
+      _ready[kind] = (ad, DateTime.now());
+    }
+
+    const request = AdRequest();
+    try {
+      switch (kind) {
+        case FullScreenKind.appOpen:
+          await AppOpenAd.load(
+            adUnitId: AdConfig.appOpenAdUnitId,
+            request: request,
+            adLoadCallback: AppOpenAdLoadCallback(
+              onAdLoaded: loaded,
+              onAdFailedToLoad: (_) => failed(),
+            ),
+          );
+        case FullScreenKind.interstitial:
+          await InterstitialAd.load(
+            adUnitId: AdConfig.interstitialUnitId,
+            request: request,
+            adLoadCallback: InterstitialAdLoadCallback(
+              onAdLoaded: loaded,
+              onAdFailedToLoad: (_) => failed(),
+            ),
+          );
+        case FullScreenKind.rewarded:
+          await RewardedAd.load(
+            adUnitId: AdConfig.rewardedUnitId,
+            request: request,
+            rewardedAdLoadCallback: RewardedAdLoadCallback(
+              onAdLoaded: loaded,
+              onAdFailedToLoad: (_) => failed(),
+            ),
+          );
+      }
+    } catch (_) {
+      failed();
+    }
   }
 
-  void completedAction(){if(!_busy)pacing.actions++;}
+  void completedAction() {
+    if (!_busy) pacing.actions++;
+  }
 
   Future<void> beforeDream() async {
-    if(pacing.dreamOpened())await naturalBreak();
+    if (pacing.dreamOpened()) await naturalBreak();
   }
 
   Future<void> naturalBreak() async {
-    if(!canResume)return;
+    if (!canResume) return;
     _prime();
-    if(pacing.canInterrupt(DateTime.now()))await _present(FullScreenKind.interstitial);
+    if (pacing.canInterrupt(DateTime.now())) {
+      await _present(FullScreenKind.interstitial);
+    }
   }
 
   bool get readyForResume {
-    if(!canResume)return false;
+    if (!canResume) return false;
     _prime();
-    return pacing.canOpen(DateTime.now(),_ready[FullScreenKind.appOpen]?.$2);
+    return pacing.canOpen(DateTime.now(), _ready[FullScreenKind.appOpen]?.$2);
   }
 
   Future<void> onResume() async {
-    if(readyForResume)await _present(FullScreenKind.appOpen);
+    if (readyForResume) await _present(FullScreenKind.appOpen);
   }
 
   Future<RewardedAdOutcome> reward() => _present(FullScreenKind.rewarded);
   Future<RewardedAdOutcome> showYadayaRewardedAd() async {
-    if(await isYadayaUnlockedToday())return RewardedAdOutcome.unlocked;
-    final result=await reward();
-    if(result==RewardedAdOutcome.unlocked)await markYadayaUnlockedToday();
+    if (await isYadayaUnlockedToday()) return RewardedAdOutcome.unlocked;
+    final result = await reward();
+    if (result == RewardedAdOutcome.unlocked) await markYadayaUnlockedToday();
     return result;
   }
 
   // Claim synchronously. A load callback can only fill a future placement.
   Future<RewardedAdOutcome> _present(FullScreenKind kind) async {
-    if(!canResume)return RewardedAdOutcome.unavailable;
+    if (!canResume) return RewardedAdOutcome.unavailable;
     _prime();
-    final ad=_ready.remove(kind)?.$1;
-    if(ad==null)return RewardedAdOutcome.unavailable;
-    _busy=true;
-    final done=Completer<RewardedAdOutcome>();
-    bool earned=false;
-    void finish(bool failed){
-      if(done.isCompleted)return;
-      if(!failed)pacing.dismissed(DateTime.now());
-      done.complete(failed?RewardedAdOutcome.unavailable:earned?RewardedAdOutcome.unlocked:RewardedAdOutcome.dismissedBeforeReward);
+    final ad = _ready.remove(kind)?.$1;
+    if (ad == null) return RewardedAdOutcome.unavailable;
+    _busy = true;
+    final done = Completer<RewardedAdOutcome>();
+    bool earned = false;
+    void finish(bool failed) {
+      if (done.isCompleted) return;
+      if (!failed) pacing.dismissed(DateTime.now());
+      done.complete(
+        failed
+            ? RewardedAdOutcome.unavailable
+            : earned
+            ? RewardedAdOutcome.unlocked
+            : RewardedAdOutcome.dismissedBeforeReward,
+      );
       ad.dispose();
-      _busy=false;
+      _busy = false;
       _prime();
     }
-    FullScreenContentCallback<T> callbacks<T extends AdWithoutView>()=>FullScreenContentCallback<T>(
-      onAdShowedFullScreenContent:(_)=>pacing.shown(kind,DateTime.now()),
-      onAdDismissedFullScreenContent:(_)=>finish(false),
-      onAdFailedToShowFullScreenContent:(_,_)=>finish(true),
-    );
-    try{
-      if(ad is InterstitialAd){
-        ad.fullScreenContentCallback=callbacks<InterstitialAd>();
+
+    FullScreenContentCallback<T> callbacks<T extends AdWithoutView>() =>
+        FullScreenContentCallback<T>(
+          onAdShowedFullScreenContent: (_) =>
+              pacing.shown(kind, DateTime.now()),
+          onAdDismissedFullScreenContent: (_) => finish(false),
+          onAdFailedToShowFullScreenContent: (_, _) => finish(true),
+        );
+    try {
+      if (ad is InterstitialAd) {
+        ad.fullScreenContentCallback = callbacks<InterstitialAd>();
         await ad.show();
-      }else if(ad is AppOpenAd){
-        ad.fullScreenContentCallback=callbacks<AppOpenAd>();
+      } else if (ad is AppOpenAd) {
+        ad.fullScreenContentCallback = callbacks<AppOpenAd>();
         await ad.show();
-      }else if(ad is RewardedAd){
-        ad.fullScreenContentCallback=callbacks<RewardedAd>();
-        await ad.show(onUserEarnedReward:(_,_)=>earned=true);
-      }else{finish(true);}
-    }catch(_){finish(true);}
+      } else if (ad is RewardedAd) {
+        ad.fullScreenContentCallback = callbacks<RewardedAd>();
+        await ad.show(onUserEarnedReward: (_, _) => earned = true);
+      } else {
+        finish(true);
+      }
+    } catch (_) {
+      finish(true);
+    }
     return done.future;
   }
 
-  void resetLocalState(){
+  void resetLocalState() {
     pacing.resetSession();
-    final allowed=_canRequestAds;
+    final allowed = _canRequestAds;
     _invalidate();
-    _canRequestAds=allowed;
+    _canRequestAds = allowed;
     _prime();
   }
 
   @override
-  void dispose(){
-    _disposed=true;
+  void dispose() {
+    _disposed = true;
     _invalidate();
     super.dispose();
   }
