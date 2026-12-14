@@ -136,7 +136,7 @@ class AdService extends ChangeNotifier {
     try{
       switch(kind){
         case FullScreenKind.appOpen:
-          await AppOpenAd.load(adUnitId:AdConfig.appOpenAdUnitId,adRequest:request,adLoadCallback:AppOpenAdLoadCallback(onAdLoaded:loaded,onAdFailedToLoad:(_)=>failed()));
+          await AppOpenAd.load(adUnitId:AdConfig.appOpenAdUnitId,request:request,adLoadCallback:AppOpenAdLoadCallback(onAdLoaded:loaded,onAdFailedToLoad:(_)=>failed()));
         case FullScreenKind.interstitial:
           await InterstitialAd.load(adUnitId:AdConfig.interstitialUnitId,request:request,adLoadCallback:InterstitialAdLoadCallback(onAdLoaded:loaded,onAdFailedToLoad:(_)=>failed()));
         case FullScreenKind.rewarded:

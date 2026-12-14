@@ -20,6 +20,8 @@ jobs:
       - run: |
           git diff --name-only d50a1f62ef729e45a0f6248bd7a5fc0cfe367fdd HEAD -- '*.dart' > /tmp/files
           xargs dart format < /tmp/files
+          dart fix --apply --code=curly_braces_in_flow_control_structures
+          xargs dart format < /tmp/files
           tar czf /tmp/formatted.tar.gz -T /tmp/files
       - uses: actions/upload-artifact@v4
         with:

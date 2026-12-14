@@ -214,6 +214,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         ),
       ),
       HoroscopeScreen(
+        onUpdateProfile:widget.onUpdateProfile,
         active: _tabIndex == 2,
         profile: widget.profile,
         horoscopeService: widget.horoscopeService,

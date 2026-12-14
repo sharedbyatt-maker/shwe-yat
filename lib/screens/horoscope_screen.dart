@@ -1,3 +1,10 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import '../services/baydin_store.dart';
+import '../widgets/baydin/destiny_card.dart';
+import 'chant_screen.dart';
+import 'fortune_screen.dart';
+import 'number_screen.dart';
+import 'wallpaper_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/baydin/baydin_engine.dart';
 import '../models/daily_horoscope.dart';
@@ -35,11 +42,13 @@ class HoroscopeScreen extends StatefulWidget {
     required this.horoscopeService,
     required this.adService,
     required this.analytics,
+    this.onUpdateProfile,
     this.active = true,
     this.externalSubTab,
     this.externalSubTabToken = 0,
   });
 
+  final ValueChanged<UserProfile>? onUpdateProfile;
   final bool active;
   final UserProfile profile;
   final HoroscopeService horoscopeService;
@@ -110,6 +119,45 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
     } else {
       _storageError();
     }
+  }
+
+  Future<void> _addBirth()async{
+    final person=await showDialog<ReadingProfile>(context:context,builder:(_)=>const _ProfileDialog(owner:true));
+    if(!mounted||person==null)return;
+    widget.onUpdateProfile?.call(widget.profile.copyWith(birthDate:person.birthDate,sign:person.sign));
+  }
+
+  bool _opening=false;
+  Future<void> _openTool(int index)async{
+    if(_opening)return;
+    _opening=true;
+    try{
+      final store=BaydinStore(await SharedPreferences.getInstance());
+      if(!mounted)return;
+      final sign=_selected?.sign??widget.profile.sign;
+      final ads=widget.adService;
+      final page=switch(index){
+        0=>FortuneScreen(_selected?.id??'self',store,ads),
+        1=>NumberScreen(sign,ads),
+        2=>WallpaperScreen(sign,ads),
+        _=>ChantScreen(store),
+      };
+      ads.completedAction();
+      await Navigator.of(context).push<void>(MaterialPageRoute(builder:(_)=>index==3?page:_ToolRoute(ads:ads,child:page)));
+    }finally{_opening=false;}
+  }
+
+  Widget _hub(BuildContext context){
+    const tools=[(Icons.auto_awesome,'ကံတုတ်ဆွဲ'),(Icons.numbers,'ဖုန်း / ယာဉ်နံပါတ်'),(Icons.wallpaper,'ကံပွင့် Wallpaper'),(Icons.menu_book_outlined,'ဂါထာတော်များ')];
+    return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+      Text('ဗေဒင်ကိရိယာများ',style:Theme.of(context).textTheme.titleMedium),
+      for(final start in [0,2])IntrinsicHeight(child:Row(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        for(final i in [start,start+1])Expanded(child:Card(clipBehavior:Clip.antiAlias,child:InkWell(key:ValueKey('baydin-$i'),onTap:()=>_openTool(i),child:Padding(padding:const EdgeInsets.symmetric(horizontal:6,vertical:12),child:Column(mainAxisAlignment:MainAxisAlignment.center,children:[
+          Icon(tools[i].$1,color:ShweYatColors.goldMuted),const SizedBox(height:6),Text(tools[i].$2,textAlign:TextAlign.center,style:Theme.of(context).textTheme.labelLarge),
+        ]))))),
+      ])),
+      const SizedBox(height:16),
+    ]);
   }
 
   void _storageError() {
@@ -246,6 +294,8 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
         ? widget.profile
         : widget.profile.copyWith(birthDate: person.birthDate, sign: person.sign);
 
+    final birth=readingProfile.birthDate;
+    final active=person??(birth==null?null:ReadingProfile('ကိုယ်တိုင်',birth,afternoon:readingProfile.sign==MyanmarSign.rahu,id:'self'));
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: Column(
@@ -374,6 +424,14 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
 
           const SizedBox(height: 14),
 
+          if(_subTab==HoroscopeSubTab.today)...[
+            if(active!=null && active.birthDate.year>=1920 && active.birthDate.year<=2035)
+              AnimatedSwitcher(duration:const Duration(milliseconds:240),child:DestinyCard(active.destiny,key:ValueKey(active.id)))
+            else if(widget.onUpdateProfile!=null)
+              OutlinedButton(onPressed:_addBirth,child:const Text('ကံကြမ္မာ အကျဉ်းချုပ်အတွက် မွေးနေ့ထည့်ပါ')),
+            const SizedBox(height:12),
+            _hub(context),
+          ],
           // Active Sub-Section Content
           switch (_subTab) {
             HoroscopeSubTab.today => _buildTodayContent(
@@ -875,14 +933,15 @@ class _CategoryCard extends StatelessWidget {
 }
 
 class _ProfileDialog extends StatefulWidget {
-  const _ProfileDialog();
+  const _ProfileDialog({this.owner=false});
+  final bool owner;
 
   @override
   State<_ProfileDialog> createState() => _ProfileDialogState();
 }
 
 class _ProfileDialogState extends State<_ProfileDialog> {
-  String _name = '';
+  late String _name = widget.owner?'ကိုယ်တိုင်':'';
   DateTime? _birth;
   bool _afternoon = false;
 
@@ -911,11 +970,11 @@ class _ProfileDialogState extends State<_ProfileDialog> {
         : ReadingProfile(_name, date, afternoon: _afternoon);
     return AlertDialog(
       scrollable: true,
-      title: const Text('မိသားစုဝင် ထည့်မည်'),
+      title: Text(widget.owner?'ကိုယ်တိုင်':'မိသားစုဝင် ထည့်မည်'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(
+          if(!widget.owner)TextField(
             maxLength: 24,
             decoration: const InputDecoration(labelText: 'အမည် (ဥပမာ အမေ)'),
             onChanged: (value) => setState(() => _name = value.trim()),
@@ -951,4 +1010,25 @@ class _ProfileDialogState extends State<_ProfileDialog> {
       ],
     );
   }
+}
+
+/// Finish the break while the outgoing tool is still visible.
+class _ToolRoute extends StatefulWidget{
+  const _ToolRoute({required this.ads,required this.child});
+  final AdService ads;
+  final Widget child;
+  @override
+  State<_ToolRoute> createState()=>_ToolRouteState();
+}
+class _ToolRouteState extends State<_ToolRoute>{
+  bool _leaving=false;
+  @override
+  Widget build(BuildContext context)=>PopScope<void>(canPop:false,onPopInvokedWithResult:(popped,_)async{
+    if(popped||_leaving)return;
+    _leaving=true;
+    await widget.ads.naturalBreak();
+    if(!context.mounted)return;
+    widget.ads.completedAction();
+    Navigator.of(context).pop();
+  },child:widget.child);
 }

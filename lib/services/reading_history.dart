@@ -1,10 +1,12 @@
 import '../core/baydin/destiny.dart';
 import 'dart:convert';
+import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_profile.dart';
 
 class ReadingProfile {
-  const ReadingProfile(this.name, this.birthDate, {this.afternoon = false});
+  ReadingProfile(this.name,this.birthDate,{this.afternoon=false,String? id}):id=id??base64Url.encode(List.generate(12,(_)=>Random.secure().nextInt(256)));
+  final String id;
 
   final String name;
   final DateTime birthDate;
@@ -17,7 +19,7 @@ class ReadingProfile {
         isWednesdayAfternoon: afternoon,
       );
 
-  String encode() => jsonEncode([name, birthDate.toIso8601String(), afternoon]);
+  String encode() => jsonEncode([name, birthDate.toIso8601String(), afternoon,id]);
 
   static ReadingProfile decode(String raw) {
     final row = jsonDecode(raw) as List<dynamic>;
@@ -25,6 +27,7 @@ class ReadingProfile {
       row[0] as String,
       DateTime.parse(row[1] as String),
       afternoon: row[2] as bool,
+      id: row.length>3?row[3] as String:null,
     );
   }
 }
@@ -55,6 +58,7 @@ class ReadingHistory {
         continue;
       }
     }
+    if (_people.isNotEmpty && _people.first.encode()!=prefs.getStringList(_peopleKey)?.first) {await _save();}
     final pair = prefs.getStringList(_streakKey);
     _lastDay = pair?.length == 2 ? int.tryParse(pair![0]) : null;
     _count = _lastDay == null ? 0 : int.tryParse(pair![1]) ?? 0;
@@ -72,7 +76,10 @@ class ReadingHistory {
     final index = _people.indexOf(person);
     if (index < 0) return false;
     _people.removeAt(index);
-    if (await _save()) return true;
+    if(await _save()){
+      await _prefs?.remove('fortune_v1_${person.id}');
+      return true;
+    }
     _people.insert(index, person);
     return false;
   }
