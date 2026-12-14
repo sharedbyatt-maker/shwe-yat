@@ -247,11 +247,22 @@ class HoroscopeService {
         data?['weekly_pools'] as Map<String, dynamic>? ?? const {};
     final colors = data?['lucky_colors'] as List<dynamic>? ?? const [];
 
+    // Count Mondays independently of DST or an ISO week-year rollover.
+    final weekOrdinal = DateTime.utc(weekStart.year, weekStart.month, weekStart.day)
+        .difference(DateTime.utc(1970, 1, 5)).inDays ~/ 7;
+
     String pickWeekly(String key, String fallback) {
       final list = weeklyPools[key] as List<dynamic>?;
       if (list == null || list.isEmpty) return fallback;
-      final idx = _indexFor('${sign.id}_${weekKey}_$key', list.length);
-      return list[idx].toString();
+      // A coprime step visits every item once before reusing it. The
+      // current pool lengths (12, 10, 10, 9) yield 180 distinct weekly sets.
+      final seed = '${sign.id}_$key';
+      final start = _indexFor(seed, list.length);
+      var step = 1 + _indexFor('${seed}_stride', list.length);
+      while (step.gcd(list.length) != 1) {
+        step++;
+      }
+      return list[(start + weekOrdinal * step) % list.length].toString();
     }
 
     String luckyColorName = 'ရွှေဝါရောင်';

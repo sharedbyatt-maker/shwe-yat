@@ -26,6 +26,31 @@ void main() {
     expect(HoroscopeService.isoYearWeek(DateTime(2021, 1, 1)), '2020W53');
   });
 
+  test('weekly texts rotate across the year without early repeats', () {
+    for (final sign in MyanmarSign.values) {
+      final sets = <List<String>>[];
+      for (var i = 0; i < 53; i++) {
+        final monday = DateTime(2026, 12, 28 + 7 * i);
+        final week = service.getWeeklyHoroscope(sign, monday);
+        expect(week.weekStart, monday);
+        expect(week.weekEnd, DateTime(2026, 12, 28 + 7 * i + 6));
+        sets.add([
+          week.overviewMm,
+          week.careerFocusMm,
+          week.relationshipFocusMm,
+          week.wellbeingFocusMm,
+        ]);
+      }
+      expect(sets.map((s) => s.join('|')).toSet(), hasLength(53));
+      for (final (column, size) in [12, 10, 10, 9].indexed) {
+        for (var i = 0; i + size <= sets.length; i++) {
+          final window = sets.getRange(i, i + size).map((s) => s[column]);
+          expect(window.toSet(), hasLength(size));
+        }
+      }
+    }
+  });
+
   test('quotes and tips change order without short repeats', () {
     for (final sign in MyanmarSign.values) {
       final quotes = <String, int>{};
