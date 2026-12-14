@@ -25,6 +25,7 @@ class _FortuneScreenState extends State<FortuneScreen>
   );
   late final _sticks = loadReadings(DefaultAssetBundle.of(context), 'fortune_sticks');
   bool _busy = false;
+  bool _drawing = false;
   int? get _today => widget.store.drawn(widget.profile, DateTime.now());
   @override
   void initState() {
@@ -53,6 +54,7 @@ class _FortuneScreenState extends State<FortuneScreen>
       if (!mounted) return;
       await widget.store.draw(widget.profile, DateTime.now(), rewarded: extra);
       if (!mounted) return;
+      setState(() => _drawing = true);
       HapticFeedback.mediumImpact();
       await _motion.forward(from: 0).orCancel;
       widget.ads.completedAction();
@@ -65,7 +67,12 @@ class _FortuneScreenState extends State<FortuneScreen>
         );
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _drawing = false;
+        });
+      }
     }
   }
 
@@ -83,7 +90,7 @@ class _FortuneScreenState extends State<FortuneScreen>
             return const Center(child: CircularProgressIndicator());
           }
           final index = _today;
-          final row = index == null || _busy ? null : snapshot.data![index];
+          final row = index == null || _drawing ? null : snapshot.data![index];
           final theme = Theme.of(context);
           return ListView(
             padding: const EdgeInsets.all(16),
@@ -97,12 +104,14 @@ class _FortuneScreenState extends State<FortuneScreen>
               FilledButton.icon(
                 onPressed: _busy ? null : _draw,
                 icon: Icon(
-                  index == null
+                  index == null || _drawing
                       ? Icons.auto_awesome
                       : Icons.play_circle_outline,
                 ),
                 label: Text(
-                  index == null
+                  _drawing
+                      ? 'ကံတုတ် ဆွဲနေပါတယ်…'
+                      : index == null
                       ? 'ယနေ့ အခမဲ့ ကံတုတ်ဆွဲမယ်'
                       : 'ကြော်ငြာကြည့်ပြီး နောက်တစ်ချောင်း ဆွဲမယ်',
                 ),

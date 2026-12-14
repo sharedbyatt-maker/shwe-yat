@@ -160,6 +160,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
   }
 
   Widget _hub(BuildContext context) {
+    final theme = Theme.of(context);
     const tools = [
       (Icons.auto_awesome, 'ကံတုတ်ဆွဲ'),
       (Icons.numbers, 'ဖုန်း / ယာဉ်နံပါတ်'),
@@ -178,24 +179,28 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                 for (final i in [start, start + 1])
                   Expanded(
                     child: Card(
+                      margin: EdgeInsets.only(top: 8, right: i.isEven ? 4 : 0, left: i.isOdd ? 4 : 0),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         key: ValueKey('baydin-$i'),
                         onTap: () => _openTool(i),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 12,
+                            horizontal: 10,
+                            vertical: 14,
                           ),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          child: Row(
                             children: [
-                              Icon(tools[i].$1, color: ShweYatColors.goldMuted),
-                              const SizedBox(height: 6),
-                              Text(
-                                tools[i].$2,
-                                textAlign: TextAlign.center,
-                                style: Theme.of(context).textTheme.labelLarge,
+                              Icon(
+                                tools[i].$1,
+                                size: 21,
+                                color: theme.brightness == Brightness.dark
+                                    ? ShweYatColors.goldMuted
+                                    : ShweYatColors.tealDeep,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(tools[i].$2, style: theme.textTheme.labelLarge),
                               ),
                             ],
                           ),
@@ -378,33 +383,17 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                 ),
               ),
               if (_subTab == HoroscopeSubTab.today)
-                FilledButton.icon(
+                IconButton(
+                  tooltip: 'ယနေ့ဟောစာတမ်း မျှဝေမယ်',
                   onPressed: () => ShareCardModal.show(
                     context,
                     horoscope: horoscope,
                     analytics: widget.analytics,
                   ),
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 8,
-                    ),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                  icon: const Icon(Icons.share_rounded, size: 15),
-                  label: const Text(
-                    'Share',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-                  ),
+                  icon: const Icon(Icons.ios_share_rounded),
                 ),
             ],
           ),
-
-          const SizedBox(height: 12),
 
           if (_history.count > 0)
             Container(
@@ -413,9 +402,17 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                 color: ShweYatColors.goldMuted.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Text(
-                '🔥 ${_history.count} ရက်ဆက်တိုက်',
-                style: theme.textTheme.labelMedium,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.local_fire_department_rounded,
+                      color: ShweYatColors.goldMuted, size: 16),
+                  const SizedBox(width: 4),
+                  Flexible(child: Text(
+                    '${_history.count} ရက်ဆက်တိုက်',
+                    style: theme.textTheme.labelMedium,
+                  )),
+                ],
               ),
             ),
           SingleChildScrollView(
@@ -576,7 +573,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
       children: [
         // Scrollable 8-Sign Pill Selector
         SizedBox(
-          height: 38,
+          height: 48 + (MediaQuery.textScalerOf(context).scale(12) - 12).abs() * 2,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: MyanmarSign.values.length,

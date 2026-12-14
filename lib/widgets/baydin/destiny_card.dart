@@ -5,12 +5,20 @@ import '../../core/myanmar_calendar/myanmar_date.dart';
 import '../../theme/app_theme.dart';
 import 'export.dart';
 
-class DestinyCard extends StatelessWidget {
+class DestinyCard extends StatefulWidget {
   const DestinyCard(this.data, {super.key});
   final Destiny data;
 
   @override
+  State<DestinyCard> createState() => _DestinyCardState();
+}
+
+class _DestinyCardState extends State<DestinyCard> {
+  bool _expanded = false;
+
+  @override
   Widget build(BuildContext context) {
+    final data = widget.data;
     final theme = Theme.of(context);
     final rows = [
       (
@@ -52,32 +60,55 @@ class DestinyCard extends StatelessWidget {
                 Text(data.sign.nameMm, style: theme.textTheme.labelMedium),
               ],
             ),
-            for (final row in rows)
-              Padding(
-                padding: const EdgeInsets.only(top: 9),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      flex: 2,
-                      child: Text(row.$1, style: theme.textTheme.labelMedium),
-                    ),
-                    Expanded(
-                      flex: 3,
-                      child: Column(
+            const SizedBox(height: 10),
+            AnimatedSize(
+              alignment: Alignment.topCenter,
+              duration: const Duration(milliseconds: 200),
+              child: Column(
+                children: [
+                  for (final start in [0, 2])
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(row.$2, style: theme.textTheme.titleSmall),
-                          Text(row.$3, style: theme.textTheme.bodySmall),
+                          for (final index in [start, start + 1])
+                            Expanded(
+                              child: Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(rows[index].$1, style: theme.textTheme.labelSmall),
+                                    Text(rows[index].$2, style: theme.textTheme.titleSmall),
+                                    if (_expanded)
+                                      Text(rows[index].$3, style: theme.textTheme.bodySmall),
+                                  ],
+                                ),
+                              ),
+                            ),
                         ],
                       ),
                     ),
-                  ],
-                ),
+                ],
               ),
-            ReadingShare('ကံကြမ္မာ • ${data.sign.nameMm}', [
-              for (final row in rows) '${row.$1}  ·  ${row.$2}\n${row.$3}',
-            ]),
+            ),
+            const Divider(height: 10),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                TextButton.icon(
+                  onPressed: () => setState(() => _expanded = !_expanded),
+                  icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
+                  label: Text(_expanded ? 'အကျဉ်းချုပ်' : 'အသေးစိတ်'),
+                ),
+                ReadingShare('ကံကြမ္မာ • ${data.sign.nameMm}', [
+                  for (final row in rows) '${row.$1}  ·  ${row.$2}\n${row.$3}',
+                ]),
+              ],
+            ),
           ],
         ),
       ),

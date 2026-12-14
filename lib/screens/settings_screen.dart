@@ -155,7 +155,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    await widget.onClearLocalData();
+    try {
+      await widget.onClearLocalData();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('အချက်အလက်အားလုံး ဖျက်မရသေးပါ။ ထပ်စမ်းကြည့်ပါ။')),
+      );
+      return;
+    }
     if (mounted) {
       Navigator.of(context).pop();
     }

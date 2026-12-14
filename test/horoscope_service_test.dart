@@ -14,6 +14,59 @@ void main() {
     await service.load(rawJsonOverride: rawJson);
   });
 
+  test('Sunday evening opens the new ISO week across the year boundary', () {
+    final before = HoroscopeService.weeklyReference(DateTime(2023, 12, 31, 18, 59));
+    final after = HoroscopeService.weeklyReference(DateTime(2023, 12, 31, 19));
+    expect(service.getWeeklyHoroscope(MyanmarSign.sun, before).weekEnd,
+        DateTime(2023, 12, 31));
+    final weekly = service.getWeeklyHoroscope(MyanmarSign.sun, after);
+    expect(weekly.weekStart, DateTime(2024, 1, 1));
+    expect(weekly.weekEnd, DateTime(2024, 1, 7));
+    expect(weekly.isoYearWeek, '2024W01');
+    expect(HoroscopeService.isoYearWeek(DateTime(2021, 1, 1)), '2020W53');
+  });
+
+  test('weekly texts rotate across the year without early repeats', () {
+    for (final sign in MyanmarSign.values) {
+      final sets = <List<String>>[];
+      for (var i = 0; i < 53; i++) {
+        final monday = DateTime(2026, 12, 28 + 7 * i);
+        final week = service.getWeeklyHoroscope(sign, monday);
+        expect(week.weekStart, monday);
+        expect(week.weekEnd, DateTime(2026, 12, 28 + 7 * i + 6));
+        sets.add([
+          week.overviewMm,
+          week.careerFocusMm,
+          week.relationshipFocusMm,
+          week.wellbeingFocusMm,
+        ]);
+      }
+      expect(sets.map((s) => s.join('|')).toSet(), hasLength(53));
+      for (final (column, size) in [12, 10, 10, 9].indexed) {
+        for (var i = 0; i + size <= sets.length; i++) {
+          final window = sets.getRange(i, i + size).map((s) => s[column]);
+          expect(window.toSet(), hasLength(size));
+        }
+      }
+    }
+  });
+
+  test('quotes and tips change order without short repeats', () {
+    for (final sign in MyanmarSign.values) {
+      final quotes = <String, int>{};
+      final tips = <String, int>{};
+      for (int i = 0; i < 365; i++) {
+        final h = service.getDailyHoroscope(sign, DateTime(2027, 1, i + 1));
+        expect(i - (quotes[h.quote] ?? -100), greaterThanOrEqualTo(38));
+        expect(i - (tips[h.avoidTip] ?? -100), greaterThanOrEqualTo(29));
+        quotes[h.quote] = i;
+        tips[h.avoidTip] = i;
+      }
+      expect(quotes.length, 41);
+      expect(tips.length, 32);
+    }
+  });
+
   group('Horoscope content & policy guardrails', () {
     test('six tone pools have 480+ globally distinct entries and unique extras', () {
       final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
