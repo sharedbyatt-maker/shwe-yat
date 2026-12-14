@@ -282,17 +282,16 @@ class _ShweYatAppState extends State<ShweYatApp> {
       sign: MyanmarSign.mon,
       city: CityPreset.presets.first,
       showLocalHolidays: true,
+    );
+    // Cancel old alarms without saving the temporary disabled preferences.
+    await _notifications.syncSchedules(resetProfile.copyWith(
       dailyHoroscopeReminder: false,
       sabbathEveReminder: false,
       weeklyHoroscopeReminder: false,
-    );
-    await _notifications.syncSchedules(resetProfile);
+    ));
     if (!mounted) return;
     setState(() {
-      _profile = resetProfile.copyWith(
-        dailyHoroscopeReminder: true,
-        sabbathEveReminder: true,
-      );
+      _profile = resetProfile;
       _externalTabIndex = null;
       _externalHoroscopeSubTab = null;
       _weather = null;
