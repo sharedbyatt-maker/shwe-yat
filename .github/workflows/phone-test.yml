@@ -1,0 +1,53 @@
+name: Phone test APK
+on:
+  push:
+    branches: [codex/phone-brand-v3]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Build universal APK with test signing
+        run: |
+          sed -i 's/-Xmx1536m/-Xmx4g/;s/MaxMetaspaceSize=512m/MaxMetaspaceSize=1g/' android/gradle.properties
+          # Keep the preview independent of prior test installs and signing keys.
+          sed -i 's/com\.sharedbyatt\.shwe_yat/com.sharedbyatt.shwe_yat.preview/g' android/app/build.gradle.kts
+          find android/app/src/main/kotlin -name '*.kt' -exec sed -i 's/com\.sharedbyatt\.shwe_yat/com.sharedbyatt.shwe_yat.preview/g' {} +
+          sed -i 's/android:label="ရွှေရက်"/android:label="ရွှေရက် Preview"/' android/app/src/main/AndroidManifest.xml
+          flutter build apk --release --no-pub
+      - name: Verify signature and package
+        run: |
+          set -eo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          cp build/app/outputs/flutter-apk/app-release.apk ShweYat-V3-preview.apk
+          "$tools/apksigner" verify --verbose --print-certs ShweYat-V3-preview.apk
+          "$tools/aapt" dump badging ShweYat-V3-preview.apk > badging.txt
+          grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)" badging.txt
+          grep -q "^package: name='com.sharedbyatt.shwe_yat.preview'" badging.txt
+          sha256sum ShweYat-V3-preview.apk
+          "$tools/aapt" dump resources ShweYat-V3-preview.apk > resources.txt
+          for icon in ic_stat_shwe_yat shwe_foreground shwe_branding shwe_splash_12 shwe_splash; do
+            grep -F "drawable/$icon" resources.txt | head -1 || grep -q "drawable/$icon" resources.txt
+          done
+          unzip -t ShweYat-V3-preview.apk assets/flutter_assets/assets/images/shwe_yat_emblem.png
+          sha256sum ShweYat-V3-preview.apk
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('ShweYat-V3-preview.apk') != '' }}
+        with:
+          name: ShweYat-V3-preview
+          path: ShweYat-V3-preview.apk
+          compression-level: 0
+          retention-days: 14
