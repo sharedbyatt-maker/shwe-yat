@@ -159,7 +159,7 @@ class ReadingShare extends StatelessWidget {
                                       ),
                                     ),
                                     const Text(
-                                      'ရွှေရက်  •  $guidance',
+                                      'Shwe Yat  •  $guidance',
                                       style: TextStyle(
                                         fontSize: 10,
                                         color: ShweYatColors.goldSoft,

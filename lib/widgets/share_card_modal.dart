@@ -365,7 +365,7 @@ class _ShareCardModalState extends State<ShareCardModal> {
                                     SizedBox(width: 5),
                                     Expanded(
                                       child: Text(
-                                        'ရွှေရက် App',
+                                        'Shwe Yat App',
                                         style: TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w700,

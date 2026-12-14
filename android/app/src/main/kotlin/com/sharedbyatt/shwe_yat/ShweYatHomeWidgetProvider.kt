@@ -41,7 +41,7 @@ class ShweYatHomeWidgetProvider : HomeWidgetProvider() {
                 "မိုးလေဝသ ကြည့်ရန် နှိပ်ပါ",
             )
         }
-        val brand = widgetData.getString("app_brand", "ရွှေရက်")
+        val brand = widgetData.getString("app_brand", "Shwe Yat")
 
         val launchIntent = HomeWidgetLaunchIntent.getActivity(
             context,

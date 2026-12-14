@@ -312,7 +312,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
     final profile = _profile;
 
     return MaterialApp(
-      title: 'ရွှေရက် (Shwe Yat)',
+      title: 'Shwe Yat',
       debugShowCheckedModeBanner: false,
       theme: ShweYatTheme.light(),
       darkTheme: ShweYatTheme.dark(),

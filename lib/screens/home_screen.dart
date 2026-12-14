@@ -122,7 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: theme.textTheme.labelMedium,
                     ),
                     Text(
-                      'ရွှေရက်',
+                      'Shwe Yat',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
