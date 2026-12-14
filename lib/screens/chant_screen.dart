@@ -12,11 +12,31 @@ class ChantScreen extends StatefulWidget {
 
 class _ChantScreenState extends State<ChantScreen> {
   late final _readings = loadReadings(DefaultAssetBundle.of(context), 'daily_chants');
-  int _id = 0;
-  double _size = 19;
-  void _count({bool reset = false}) {
+  int? _selection;
+
+  void _resize(int step) {
+    widget.store.resize(widget.store.textSize + step);
+    setState(() {});
+  }
+
+  Future<void> _reset(int id) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('အခေါက်ရေ ပြန်စမလား'),
+        content: Text('ယခုမှတ်ထားတဲ့ ${widget.store.count(id)} ခေါက်ကို ဖျက်ပါမယ်။'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('မဖျက်တော့ပါ')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('ပြန်စမယ်')),
+        ],
+      ),
+    );
+    if (mounted && confirmed == true) _count(id, reset: true);
+  }
+
+  void _count(int id, {bool reset = false}) {
     HapticFeedback.selectionClick();
-    widget.store.countTap(_id, reset: reset);
+    widget.store.countTap(id, reset: reset);
     setState(() {});
   }
 
@@ -30,20 +50,22 @@ class _ChantScreenState extends State<ChantScreen> {
           if (data.hasError) {
             return const Center(child: Text('စာသား ဖတ်မရသေးပါ။'));
           }
-          if (!data.hasData) return const SizedBox.shrink();
+          if (!data.hasData) return const Center(child: CircularProgressIndicator());
           final entries = data.data!;
-          final row = entries[_id];
           final store = widget.store;
+          final id = _selection ?? store.lastChant(entries.length);
+          final size = store.textSize.toDouble();
+          final row = entries[id];
           final theme = Theme.of(context);
           return Column(
             children: [
               Expanded(
                 child: ListView(
-                  key: ValueKey(_id),
+                  key: ValueKey(id),
                   padding: const EdgeInsets.all(16),
                   children: [
                     DropdownButton<int>(
-                      value: _id,
+                      value: id,
                       isExpanded: true,
                       itemHeight: null,
                       items: [
@@ -59,7 +81,9 @@ class _ChantScreenState extends State<ChantScreen> {
                           ),
                       ],
                       onChanged: (v) {
-                        if (v != null) setState(() => _id = v);
+                        if (v == null) return;
+                        store.selectChant(v);
+                        setState(() => _selection = v);
                       },
                     ),
                     Row(
@@ -71,25 +95,25 @@ class _ChantScreenState extends State<ChantScreen> {
                           ),
                         ),
                         TextButton(
-                          onPressed: _size <= 15
+                          onPressed: size <= 15
                               ? null
-                              : () => setState(() => _size -= 2),
+                              : () => _resize(-2),
                           child: const Text('A-'),
                         ),
                         TextButton(
-                          onPressed: _size >= 33
+                          onPressed: size >= 33
                               ? null
-                              : () => setState(() => _size += 2),
+                              : () => _resize(2),
                           child: const Text('A+'),
                         ),
                         IconButton(
                           tooltip: 'မှတ်သားမယ်',
                           onPressed: () {
-                            store.toggle(_id);
+                            store.toggle(id);
                             setState(() {});
                           },
                           icon: Icon(
-                            store.bookmarked(_id)
+                            store.bookmarked(id)
                                 ? Icons.bookmark
                                 : Icons.bookmark_border,
                           ),
@@ -103,7 +127,7 @@ class _ChantScreenState extends State<ChantScreen> {
                         child: Text(
                           row['pali_or_text'],
                           style: theme.textTheme.bodyLarge?.copyWith(
-                            fontSize: _size,
+                            fontSize: size,
                             height: 2,
                           ),
                         ),
@@ -113,7 +137,7 @@ class _ChantScreenState extends State<ChantScreen> {
                     Text(
                       row['meaning_mm'],
                       style: theme.textTheme.bodyLarge?.copyWith(
-                        fontSize: _size - 2,
+                        fontSize: size - 2,
                         height: 1.8,
                       ),
                     ),
@@ -126,13 +150,13 @@ class _ChantScreenState extends State<ChantScreen> {
                   children: [
                     Expanded(
                       child: FilledButton(
-                        onPressed: () => _count(),
-                        child: Text('အခေါက်ရေ မှတ်စက်  •  ${store.count(_id)}'),
+                        onPressed: () => _count(id),
+                        child: Text('အခေါက်ရေ မှတ်စက်  •  ${store.count(id)}'),
                       ),
                     ),
                     IconButton(
                       tooltip: 'ပြန်စမယ်',
-                      onPressed: () => _count(reset: true),
+                      onPressed: store.count(id) == 0 ? null : () => _reset(id),
                       icon: const Icon(Icons.refresh),
                     ),
                   ],

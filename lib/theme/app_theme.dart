@@ -167,6 +167,9 @@ class ShweYatTheme {
       brightness: Brightness.dark,
       colorScheme: colorScheme,
       scaffoldBackgroundColor: ShweYatColors.inkDark,
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(foregroundColor: ShweYatColors.goldMuted),
+      ),
     );
 
     return base.copyWith(

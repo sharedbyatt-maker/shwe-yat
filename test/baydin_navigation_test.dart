@@ -92,6 +92,16 @@ void main() {
           await tester.tap(find.textContaining('အခေါက်ရေ'));
           await tester.pumpAndSettle();
           expect(find.textContaining('•  1'), findsOneWidget);
+          await tester.tap(find.byTooltip('ပြန်စမယ်'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('မဖျက်တော့ပါ'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('•  1'), findsOneWidget);
+          await tester.tap(find.byTooltip('ပြန်စမယ်'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('ပြန်စမယ်'));
+          await tester.pumpAndSettle();
+          expect(find.textContaining('•  0'), findsOneWidget);
         }
         await tester.pageBack();
         await tester.pumpAndSettle();

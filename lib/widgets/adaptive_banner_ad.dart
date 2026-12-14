@@ -20,6 +20,10 @@ class _AdaptiveBannerAdWidgetState extends State<AdaptiveBannerAdWidget> {
   BannerAd? _bannerAd;
   bool _isLoaded = false;
   int? _loadedWidth;
+  int _request = 0;
+
+  bool _current(int request) =>
+      mounted && widget.enabled && request == _request;
 
   @override
   void didChangeDependencies() {
@@ -31,6 +35,7 @@ class _AdaptiveBannerAdWidgetState extends State<AdaptiveBannerAdWidget> {
   void didUpdateWidget(covariant AdaptiveBannerAdWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.enabled && !widget.enabled) {
+      _request++;
       _bannerAd?.dispose();
       _bannerAd = null;
       _loadedWidth = null;
@@ -49,43 +54,45 @@ class _AdaptiveBannerAdWidgetState extends State<AdaptiveBannerAdWidget> {
     if (width <= 0 || _loadedWidth == width) return;
     _loadedWidth = width;
 
-    final adSize =
-        await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
-    if (adSize == null || !mounted) return;
-
-    await _bannerAd?.dispose();
+    // A consent change or rotation can invalidate a request at any await.
+    final request = ++_request;
+    final previous = _bannerAd;
     _bannerAd = null;
-    if (mounted) {
-      setState(() => _isLoaded = false);
-    }
-
-    final banner = BannerAd(
-      adUnitId: AdConfig.bannerUnitId,
-      size: adSize,
-      request: const AdRequest(),
-      listener: BannerAdListener(
-        onAdLoaded: (ad) {
-          if (!mounted) {
-            ad.dispose();
-            return;
-          }
-          setState(() {
-            _bannerAd = ad as BannerAd;
-            _isLoaded = true;
-          });
-        },
-        onAdFailedToLoad: (ad, _) {
-          ad.dispose();
-          if (mounted) {
+    _isLoaded = false;
+    try {
+      await previous?.dispose();
+      if (!_current(request)) return;
+      final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
+      if (!_current(request)) return;
+      if (size == null) {
+        _loadedWidth = null;
+        return;
+      }
+      final banner = BannerAd(
+        adUnitId: AdConfig.bannerUnitId,
+        size: size,
+        request: const AdRequest(),
+        listener: BannerAdListener(
+          onAdLoaded: (ad) {
+            if (!_current(request)) {
+              ad.dispose();
+              return;
+            }
             setState(() {
-              _bannerAd = null;
-              _isLoaded = false;
+              _bannerAd = ad as BannerAd;
+              _isLoaded = true;
             });
-          }
-        },
-      ),
-    );
-    await banner.load();
+          },
+          onAdFailedToLoad: (ad, _) {
+            ad.dispose();
+            if (_current(request)) _loadedWidth = null;
+          },
+        ),
+      );
+      await banner.load();
+    } catch (_) {
+      if (_current(request)) _loadedWidth = null;
+    }
   }
 
   @override
@@ -99,7 +106,7 @@ class _AdaptiveBannerAdWidgetState extends State<AdaptiveBannerAdWidget> {
     return AnimatedSize(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOut,
-      child: (!_isLoaded || _bannerAd == null)
+      child: (!widget.enabled || !_isLoaded || _bannerAd == null)
           ? const SizedBox.shrink()
           : SizedBox(
               width: _bannerAd!.size.width.toDouble(),

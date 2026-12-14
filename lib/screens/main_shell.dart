@@ -253,6 +253,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               ListenableBuilder(
                 listenable: widget.adService,
                 builder: (context, _) => AdaptiveBannerAdWidget(
+                  key: ValueKey(widget.adService.consentGeneration),
                   enabled:
                       !_resuming &&
                       widget.adService.isInitialized &&

@@ -41,6 +41,15 @@ class BaydinStore {
     return index;
   }
 
+  int lastChant(int length) {
+    final id = prefs.getInt('chant_last') ?? 0;
+    return id >= 0 && id < length ? id : 0;
+  }
+
+  Future<bool> selectChant(int id) => prefs.setInt('chant_last', id);
+  int get textSize => (prefs.getInt('chant_size') ?? 19).clamp(15, 33);
+  Future<bool> resize(int size) => prefs.setInt('chant_size', size.clamp(15, 33));
+
   bool bookmarked(int id) => prefs.getBool('chant_star_$id') ?? false;
   Future<bool> toggle(int id) =>
       prefs.setBool('chant_star_$id', !bookmarked(id));
