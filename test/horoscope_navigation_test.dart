@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shwe_yat/app.dart';
 import 'package:shwe_yat/models/user_profile.dart';
 import 'package:shwe_yat/screens/main_shell.dart';
+import 'package:shwe_yat/services/dream_service.dart';
 import 'package:shwe_yat/services/horoscope_service.dart';
 import 'package:shwe_yat/services/reading_history.dart';
 import 'package:shwe_yat/widgets/baydin/mahabote_view.dart';
@@ -15,7 +16,14 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final service = HoroscopeService();
     final history = service.history;
-    await service.load(rawJsonOverride: File('assets/data/horoscope_templates.json').readAsStringSync());
+    await service.load(
+      rawJsonOverride: File('assets/data/horoscope_templates.json')
+          .readAsStringSync(),
+    );
+    final dreams = DreamService();
+    await dreams.load(
+      rawJsonOverride: File('assets/data/dreams.json').readAsStringSync(),
+    );
     await history.load();
     final mother = ReadingProfile('အမေ', DateTime(1970, 1, 1));
     await history.add(mother);
@@ -26,16 +34,25 @@ void main() {
       city: CityPreset.fromId('ygn'),
       showLocalHolidays: true,
     );
+    // Allow startup futures and finite transitions to finish without
+    // depending on unrelated continuous animations in the shell.
+    Future<void> render() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(milliseconds: 600));
+    }
+
     await tester.pumpWidget(ShweYatApp(
       initialProfile: owner,
       enableNetworkOnBoot: false,
+      dreamService: dreams,
       horoscopeService: service,
     ));
-    await tester.pumpAndSettle();
+    await render();
     expect(history.count, 0);
     Future<void> tap(String text) async {
       await tester.tap(find.text(text).first);
-      await tester.pumpAndSettle();
+      await render();
     }
 
     await tap('ဟောစာတမ်း');
@@ -57,7 +74,7 @@ void main() {
 
     final shell = tester.widget<MainShell>(find.byType(MainShell));
     await shell.onClearLocalData();
-    await tester.pumpAndSettle();
+    await render();
     expect(history.people, isEmpty);
     expect(history.count, 0);
     expect(find.byType(MainShell), findsNothing);
