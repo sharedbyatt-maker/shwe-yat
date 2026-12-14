@@ -1,0 +1,45 @@
+name: Baydin phone APK
+on:
+  push:
+    branches: [codex/phone-shwe-yat-6f9b120]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: 6f9b120b7705186012770f68f58e7974cc5d4439
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: flutter pub get
+      - name: Build universal test-ads APK
+        run: |
+          sed -i 's/-Xmx1536m/-Xmx4g/;s/MaxMetaspaceSize=512m/MaxMetaspaceSize=1g/' android/gradle.properties
+          flutter build apk --release --no-pub
+      - name: Check signature, package and test App ID
+        run: |
+          apk=ShweYat-6f9b120.apk
+          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" | grep -E '^(package:|sdkVersion:|native-code:)'
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml | grep 'ca-app-pub-3940256099942544~3347511713'
+          "$tools/aapt" dump badging "$apk" | grep -Fx "application-label:'Shwe Yat'"
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShweYat-6f9b120
+          path: ShweYat-6f9b120.apk
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
