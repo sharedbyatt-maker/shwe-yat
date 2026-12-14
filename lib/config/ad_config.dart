@@ -1,8 +1,7 @@
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb, kReleaseMode;
 
-/// Centralized AdMob Unit IDs separating official Google Test IDs (debug/profile)
-/// from production placeholders (replace before Play Store release).
+/// Live Android ads require release mode and an explicit build-time opt-in.
 class AdConfig {
   const AdConfig._();
 
@@ -21,13 +20,14 @@ class AdConfig {
   static const String _testIosRewarded =
       'ca-app-pub-3940256099942544/1712485313';
 
-  // TODO(Week 6 Release): Replace with live AdMob Production Unit IDs.
+  static const _liveAds = bool.fromEnvironment('SHWE_YAT_LIVE_ADS');
+
   static const String _prodAndroidBanner =
-      'ca-app-pub-REPLACE_WITH_PROD/BANNER_ANDROID';
+      'ca-app-pub-7351657203026829/9994391461';
   static const String _prodAndroidInterstitial =
-      'ca-app-pub-REPLACE_WITH_PROD/INTERSTITIAL_ANDROID';
+      'ca-app-pub-7351657203026829/1213883318';
   static const String _prodAndroidRewarded =
-      'ca-app-pub-REPLACE_WITH_PROD/REWARDED_ANDROID';
+      'ca-app-pub-7351657203026829/7176656432';
 
   static const String _prodIosBanner =
       'ca-app-pub-REPLACE_WITH_PROD/BANNER_IOS';
@@ -37,7 +37,7 @@ class AdConfig {
       'ca-app-pub-REPLACE_WITH_PROD/REWARDED_IOS';
 
   static String _resolve({required String testId, required String prodId}) {
-    if (!kReleaseMode || prodId.contains('REPLACE_WITH')) {
+    if (!kReleaseMode || !_liveAds || prodId.contains('REPLACE_WITH')) {
       return testId;
     }
     return prodId;
