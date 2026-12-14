@@ -58,10 +58,10 @@ class ShweYatTheme {
     TextStyle? applyStyle(TextStyle? style, {required Color color, double height = 1.55}) {
       if (style == null) return null;
       return style.copyWith(
-          fontFamily:'Noto Sans Myanmar',
-          color: color,
-          height: height,
-          fontFamilyFallback: fallback,
+        fontFamily: 'Noto Sans Myanmar',
+        color: color,
+        height: height,
+        fontFamilyFallback: fallback,
       );
     }
 

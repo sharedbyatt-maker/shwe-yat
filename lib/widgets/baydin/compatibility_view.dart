@@ -47,7 +47,7 @@ class _CompatibilityViewState extends State<CompatibilityView> {
   void initState() {
     super.initState();
     _signA = widget.profile.sign;
-    // Default Sign B to a pleasant complementary sign so users see a rich result immediately.
+    // Start with a different second sign. Results require an explicit check.
     _signB = _signA == MyanmarSign.fri ? MyanmarSign.mon : MyanmarSign.fri;
   }
 

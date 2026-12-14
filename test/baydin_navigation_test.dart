@@ -14,6 +14,16 @@ import 'package:shwe_yat/services/ad_service.dart';
 import 'package:shwe_yat/services/analytics_service.dart';
 import 'package:shwe_yat/services/horoscope_service.dart';
 
+// Keep real JSON and bypass the platform channel and decoding isolate in fake time.
+class _ReadingsBundle extends CachingAssetBundle {
+  @override
+  Future<String> loadString(String key, {bool cache = true}) async =>
+      File(key).readAsStringSync();
+
+  @override
+  Future<ByteData> load(String key) => rootBundle.load(key);
+}
+
 void main() {
   testWidgets(
     'compact Baydin hub navigates all four tools and returns cleanly',
@@ -21,13 +31,6 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       await tester.binding.setSurfaceSize(const Size(360, 740));
       addTearDown(() => tester.binding.setSurfaceSize(null));
-      // The large JSON uses a real decoding isolate. Warm the same asset bundle
-      // outside the fake widget clock before testing the draw interaction.
-      await tester.runAsync(()async{
-        for(final asset in ['fortune_sticks','daily_chants']){
-          await rootBundle.loadString('assets/data/$asset.json');
-        }
-      });
       final service = HoroscopeService();
       await service.load(
         rawJsonOverride: File('assets/data/horoscope_templates.json')
@@ -38,6 +41,10 @@ void main() {
       addTearDown(ads.dispose);
       await tester.pumpWidget(
         MaterialApp(
+          builder: (context, child) => DefaultAssetBundle(
+            bundle: _ReadingsBundle(),
+            child: child!,
+          ),
           home: Scaffold(
             body: HoroscopeScreen(
               profile: UserProfile(
@@ -69,6 +76,8 @@ void main() {
         expect(find.byType(screen), findsOneWidget);
         expect(tester.takeException(), isNull);
         if (i == 0) {
+          expect(find.text('ယနေ့ အခမဲ့ ကံတုတ်ဆွဲမယ်'), findsOneWidget,
+            reason: tester.widgetList<Text>(find.byType(Text)).map((w)=>w.data).join(' / '));
           await tester.tap(find.text('ယနေ့ အခမဲ့ ကံတုတ်ဆွဲမယ်'));
           await tester.pumpAndSettle();
           expect(find.textContaining('နောက်တစ်ချောင်း'), findsOneWidget);

@@ -188,7 +188,6 @@ class _ShweYatAppState extends State<ShweYatApp> {
     });
   }
 
-
   Future<void> _refreshWeatherFor(
     CityPreset city, {
     bool forceRefresh = false,

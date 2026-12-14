@@ -292,6 +292,7 @@ class AdService extends ChangeNotifier {
     _invalidate();
     _canRequestAds = allowed;
     _prime();
+    if (!_disposed) notifyListeners();
   }
 
   @override

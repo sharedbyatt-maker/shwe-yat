@@ -11,7 +11,7 @@ class ChantScreen extends StatefulWidget {
 }
 
 class _ChantScreenState extends State<ChantScreen> {
-  late final _readings = loadReadings('daily_chants');
+  late final _readings = loadReadings(DefaultAssetBundle.of(context), 'daily_chants');
   int _id = 0;
   double _size = 19;
   void _count({bool reset = false}) {

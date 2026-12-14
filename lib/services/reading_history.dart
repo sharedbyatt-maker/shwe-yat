@@ -14,9 +14,7 @@ class ReadingProfile {
     String? id,
   }) : id =
            id ??
-           base64Url.encode(
-             List.generate(12, (_) => _random.nextInt(256)),
-           );
+           base64Url.encode(List.generate(12, (_) => _random.nextInt(256)));
   static final _random = Random.secure();
   final String id;
 
@@ -64,9 +62,9 @@ class ReadingHistory {
     bool migrated = false;
     for (final raw in stored.take(maxExtras)) {
       try {
-        final member=ReadingProfile.decode(raw);
+        final member = ReadingProfile.decode(raw);
         _people.add(member);
-        if(member.encode()!=raw) migrated=true;
+        if (member.encode() != raw) migrated = true;
       } on Object {
         // A malformed entry must not hide other family members.
         continue;

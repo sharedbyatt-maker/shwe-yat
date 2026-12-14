@@ -23,7 +23,7 @@ class _FortuneScreenState extends State<FortuneScreen>
     vsync: this,
     duration: const Duration(milliseconds: 1200),
   );
-  late final _sticks = loadReadings('fortune_sticks');
+  late final _sticks = loadReadings(DefaultAssetBundle.of(context), 'fortune_sticks');
   bool _busy = false;
   int? get _today => widget.store.drawn(widget.profile, DateTime.now());
   @override
@@ -79,7 +79,9 @@ class _FortuneScreenState extends State<FortuneScreen>
           if (snapshot.hasError) {
             return const Center(child: Text('ကံတုတ်များ ဖတ်မရသေးပါ။'));
           }
-          if (!snapshot.hasData) return const SizedBox.shrink();
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
           final index = _today;
           final row = index == null || _busy ? null : snapshot.data![index];
           final theme = Theme.of(context);

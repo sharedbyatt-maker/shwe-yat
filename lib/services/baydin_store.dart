@@ -6,8 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 typedef Entry = Map<String, dynamic>;
 
-Future<List<Entry>> loadReadings(String asset) async {
-  final data = await rootBundle.loadString('assets/data/$asset.json');
+Future<List<Entry>> loadReadings(AssetBundle bundle, String asset) async {
+  final data = await bundle.loadString('assets/data/$asset.json');
   return (jsonDecode(data) as List).cast<Entry>();
 }
 
