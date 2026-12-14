@@ -247,7 +247,7 @@ class UserProfile {
     this.morningReminderHour = 7,
     this.morningReminderMinute = 0,
     this.sabbathEveReminder = true,
-    this.weeklyHoroscopeReminder = false,
+    this.weeklyHoroscopeReminder = true,
   });
 
   final bool onboardingCompleted;

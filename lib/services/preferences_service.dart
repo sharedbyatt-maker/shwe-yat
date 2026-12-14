@@ -56,7 +56,7 @@ class PreferencesService {
     final morningMinute = prefs.getInt(_keyMorningMinute) ?? 0;
     final sabbathEveReminder = prefs.getBool(_keySabbathEveReminder) ?? true;
     final weeklyHoroscopeReminder =
-        prefs.getBool(_keyWeeklyHoroscopeReminder) ?? false;
+        prefs.getBool(_keyWeeklyHoroscopeReminder) ?? true;
 
     return UserProfile(
       onboardingCompleted: onboardingCompleted,
