@@ -1,0 +1,40 @@
+name: Verify AdMob packaging
+on:
+  push:
+    branches: [codex/verify-ads-v3]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Verify sample and production identifiers without serving any ads
+        run: |
+          sed -i 's/-Xmx1536m/-Xmx4g/;s/MaxMetaspaceSize=512m/MaxMetaspaceSize=1g/' android/gradle.properties
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          check_apk() {
+            apk=build/app/outputs/flutter-apk/app-release.apk
+            "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > packaged.txt
+            grep -Fq "$1" packaged.txt
+            unzip -p "$apk" lib/arm64-v8a/libapp.so > app.so
+            for unit in "$2" "$3" "$4"; do
+              grep -aFq "$unit" app.so
+            done
+            echo "Verified manifest and three ad units for $1"
+          }
+          flutter build apk --release --no-pub --target-platform android-arm64
+          check_apk 'ca-app-pub-3940256099942544~3347511713' '/9214589741' '/1033173712' '/5224354917'
+          flutter build apk --release --no-pub --target-platform android-arm64 --dart-define=SHWE_YAT_LIVE_ADS=true
+          check_apk 'ca-app-pub-7351657203026829~4454115162' '/9994391461' '/1213883318' '/7176656432'
