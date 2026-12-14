@@ -30,7 +30,7 @@ testWidgets('render offline Baydin with bundled typefaces',(t)async{
   final ads=AdService();
   for(final dark in [false,true]){
     final key=GlobalKey();
-    await t.pumpWidget(RepaintBoundary(key:key, child:MaterialApp(theme:dark?ShweYatTheme.dark():ShweYatTheme.light(),home:Scaffold(body:HoroscopeScreen(
+    await t.pumpWidget(RepaintBoundary(key:key, child:MaterialApp(debugShowCheckedModeBanner:false, theme:dark?ShweYatTheme.dark():ShweYatTheme.light(),home:Scaffold(body:HoroscopeScreen(
       profile:UserProfile(onboardingCompleted:true,sign:MyanmarSign.mon,birthDate:DateTime(2000,1,3),city:CityPreset.fromId('ygn'),showLocalHolidays:true),horoscopeService:service,adService:ads,analytics:LocalAnalyticsService(),
     )))));
     await t.pumpAndSettle();

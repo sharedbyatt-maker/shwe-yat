@@ -44,9 +44,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
     }
 
+    var clearedExports = false;
     await tester.pumpWidget(
       ShweYatApp(
         initialProfile: owner,
+        clearReadingExports: () async { clearedExports = true; },
         enableNetworkOnBoot: false,
         dreamService: dreams,
         horoscopeService: service,
@@ -90,6 +92,7 @@ void main() {
     await prefs.setInt('ads_last_open', 10);
     shell.adService.pacing.actions = 4;
     await shell.onClearLocalData();
+    expect(clearedExports, isTrue);
     expect(shell.adService.pacing.actions, 0);
     for (final key in [
       "fortune_v1_self",
