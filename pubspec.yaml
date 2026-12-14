@@ -70,6 +70,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/images/shwe_yat_emblem.png
     - assets/data/
     - assets/data/dreams.json
 

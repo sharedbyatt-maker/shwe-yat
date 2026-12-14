@@ -64,7 +64,7 @@ class NotificationService {
         tz.setLocalLocation(tz.UTC);
       }
 
-      const androidInit = AndroidInitializationSettings('@mipmap/ic_launcher');
+      const androidInit = AndroidInitializationSettings('ic_stat_shwe_yat');
       const darwinInit = DarwinInitializationSettings(
         requestAlertPermission: false,
         requestBadgePermission: false,

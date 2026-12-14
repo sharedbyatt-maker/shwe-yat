@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shwe_yat/app.dart';
+import 'package:shwe_yat/widgets/brand_emblem.dart';
 import 'package:shwe_yat/models/user_profile.dart';
 import 'package:shwe_yat/services/dream_service.dart';
 import 'package:shwe_yat/services/horoscope_service.dart';
@@ -37,11 +38,14 @@ void main() {
 
     await tester.pumpAndSettle();
 
+    expect(find.byType(BrandEmblem), findsOneWidget);
     expect(find.text('ရွှေရက် (Shwe Yat)'), findsOneWidget);
     expect(find.text('စတင်အသုံးပြုမည်'), findsOneWidget);
 
     await tester.tap(find.text('စတင်အသုံးပြုမည်'));
     await tester.pumpAndSettle();
+
+    expect(find.byType(BrandEmblem), findsOneWidget);
 
     // 4-tab Bottom Navigation labels
     expect(find.text('ယနေ့'), findsOneWidget);

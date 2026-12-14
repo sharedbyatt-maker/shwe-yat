@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../core/baydin/baydin_engine.dart';
 import '../services/analytics_service.dart';
+import 'brand_emblem.dart';
 import '../theme/app_theme.dart';
 
 /// 4:5 Day-Sign Compatibility Share Card modal (`RepaintBoundary` PNG + `share_plus`).
@@ -311,12 +312,16 @@ class _CompatibilityShareCardModalState
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Text(
-                                      'ရွှေရက် App',
-                                      style: TextStyle(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white,
+                                    BrandEmblem(18),
+                                    SizedBox(width: 5),
+                                    Expanded(
+                                      child: Text(
+                                        'ရွှေရက် App',
+                                        style: TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: Colors.white,
+                                        ),
                                       ),
                                     ),
                                     Text(

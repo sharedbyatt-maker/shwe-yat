@@ -1,0 +1,8 @@
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/shwe_launch</item>
+        <item name="android:windowSplashScreenBackground">@color/shwe_launch</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/shwe_splash_12</item>
+        <item name="android:windowSplashScreenBrandingImage">@drawable/shwe_branding</item>
+    </style>
+</resources>

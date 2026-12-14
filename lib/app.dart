@@ -16,6 +16,7 @@ import 'services/horoscope_service.dart';
 import 'services/notification_service.dart';
 import 'services/preferences_service.dart';
 import 'services/weather_service.dart';
+import 'widgets/brand_emblem.dart';
 import 'theme/app_theme.dart';
 
 class ShweYatApp extends StatefulWidget {
@@ -323,12 +324,12 @@ class _ShweYatAppState extends State<ShweYatApp> {
       darkTheme: ShweYatTheme.dark(),
       themeMode: _resolveThemeMode(profile?.themeMode ?? AppThemeMode.light),
       home: !_ready || profile == null
-          ? const Scaffold(
-              body: Center(
-                child: CircularProgressIndicator(
-                  color: ShweYatColors.tealDeep,
-                ),
-              ),
+          ? Scaffold(
+              backgroundColor: MediaQuery.platformBrightnessOf(context) ==
+                      Brightness.dark
+                  ? const Color(0xFF0B1111)
+                  : const Color(0xFF0B3F3F),
+              body: const Center(child: BrandEmblem(172)),
             )
           : profile.onboardingCompleted
               ? MainShell(
