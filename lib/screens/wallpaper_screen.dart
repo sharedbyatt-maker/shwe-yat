@@ -86,7 +86,7 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
                               Text(blessing, textAlign: TextAlign.center),
                               const Spacer(),
                               const Text(
-                                'ရွှေရက်',
+                                'Shwe Yat',
                                 style: TextStyle(fontSize: 13),
                               ),
                               const SizedBox(height: 42),

@@ -44,7 +44,7 @@ class HomeWidgetSyncService {
           'weather_updated_epoch_ms',
           weatherUpdatedEpochMs,
         ),
-        HomeWidget.saveWidgetData<String>('app_brand', 'ရွှေရက်'),
+        HomeWidget.saveWidgetData<String>('app_brand', 'Shwe Yat'),
       ]);
       await HomeWidget.updateWidget(
         androidName: androidProviderName,

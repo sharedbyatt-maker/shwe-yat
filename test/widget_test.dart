@@ -39,7 +39,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(BrandEmblem), findsOneWidget);
-    expect(find.text('ရွှေရက် (Shwe Yat)'), findsOneWidget);
+    expect(find.text('Shwe Yat'), findsOneWidget);
     expect(find.text('စတင်အသုံးပြုမည်'), findsOneWidget);
 
     await tester.tap(find.text('စတင်အသုံးပြုမည်'));

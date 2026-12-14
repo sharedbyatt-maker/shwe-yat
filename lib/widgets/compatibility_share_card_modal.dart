@@ -48,12 +48,12 @@ class _CompatibilityShareCardModalState
 
   String get _shareText {
     final r = widget.report;
-    return 'ရွှေရက် • နေ့နံ တွဲဖက်ဟောကိန်း\n'
+    return 'Shwe Yat • နေ့နံ တွဲဖက်ဟောကိန်း\n'
         '${r.signA.nameMm} ♥ ${r.signB.nameMm} (${r.pairMnemonicMm})\n\n'
         'အချစ်ရေး: ${r.loveBadgeMm} (${r.loveScore}/5)\n'
         'စီးပွားဖက်: ${r.businessBadgeMm} (${r.businessScore}/5)\n'
         '${r.sharedAdviceMm}\n\n'
-        'ရွှေရက် App • Play Store တွင် ဒေါင်းလုဒ်လုပ်ပါ';
+        'Shwe Yat App • Play Store တွင် ဒေါင်းလုဒ်လုပ်ပါ';
   }
 
   Future<void> _copyText() async {
@@ -316,7 +316,7 @@ class _CompatibilityShareCardModalState
                                     SizedBox(width: 5),
                                     Expanded(
                                       child: Text(
-                                        'ရွှေရက် App',
+                                        'Shwe Yat App',
                                         style: TextStyle(
                                           fontSize: 11.5,
                                           fontWeight: FontWeight.w700,

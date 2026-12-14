@@ -407,7 +407,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   leading: Icon(Icons.info_outline_rounded,
                       size: 20, color: accentColor),
                   title: const Text(
-                    'ရွှေရက် (Shwe Yat)',
+                    'Shwe Yat',
                     style:
                         TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),

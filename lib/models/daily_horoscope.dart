@@ -49,10 +49,10 @@ class DailyHoroscope {
   final String disclaimer;
 
   String buildShareText({required String myanmarDateLabel}) {
-    return 'ရွှေရက် ဟောစာတမ်း (${sign.fullNameMm} • ${alignment.badgeMm})\n'
+    return 'Shwe Yat ဟောစာတမ်း (${sign.fullNameMm} • ${alignment.badgeMm})\n'
         '$myanmarDateLabel\n\n'
         '$summary\n\n'
         'ကံကောင်းအရောင်: $luckyColorNameMm • လာဘ်အရပ်: $luckyDirectionMm\n'
-        'ရွှေရက် App • Play Store တွင် ဒေါင်းလုဒ်လုပ်ပါ';
+        'Shwe Yat App • Play Store တွင် ဒေါင်းလုဒ်လုပ်ပါ';
   }
 }

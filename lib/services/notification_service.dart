@@ -142,7 +142,7 @@ class NotificationService {
 
         await _plugin.zonedSchedule(
           id: _dailyHoroscopeId,
-          title: 'ရွှေရက် • နေ့စဉ် ဟောစာတမ်း',
+          title: 'Shwe Yat • နေ့စဉ် ဟောစာတမ်း',
           body: 'မင်္ဂလာနံနက်ခင်းပါ — ယနေ့ ဟောစာတမ်း ရောက်ပါပြီ',
           scheduledDate: nextMorning,
           notificationDetails: const NotificationDetails(
@@ -172,7 +172,7 @@ class NotificationService {
 
         await _plugin.zonedSchedule(
           id: _weeklyHoroscopeId,
-          title: 'ရွှေရက် • တစ်ပတ်စာ ဟောစာတမ်း',
+          title: 'Shwe Yat • တစ်ပတ်စာ ဟောစာတမ်း',
           body: 'လာမည့်အပတ်စာ ဟောစာတမ်း ရောက်ပါပြီ',
           scheduledDate: nextSunday,
           notificationDetails: const NotificationDetails(
@@ -212,7 +212,7 @@ class NotificationService {
 
           await _plugin.zonedSchedule(
             id: _sabbathBaseId + slot,
-            title: 'ရွှေရက် • ဥပုသ်နေ့ သတိပေးချက်',
+            title: 'Shwe Yat • ဥပုသ်နေ့ သတိပေးချက်',
             body: body,
             scheduledDate: fireAt,
             notificationDetails: const NotificationDetails(
