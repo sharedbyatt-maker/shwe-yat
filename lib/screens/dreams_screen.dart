@@ -1,6 +1,9 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
 import '../core/myanmar_calendar/myanmar_date.dart';
+import '../services/ad_service.dart';
 import '../services/dream_service.dart';
 import '../theme/app_theme.dart';
 
@@ -13,10 +16,12 @@ class DreamsScreen extends StatefulWidget {
   const DreamsScreen({
     super.key,
     required this.dreamService,
+    this.ads,
     required this.focusRequestToken,
   });
 
   final DreamService dreamService;
+  final AdService? ads;
 
   /// Incremented by `MainShell` when the user taps Home's Quick Dream Search bar.
   final int focusRequestToken;
@@ -29,6 +34,39 @@ class _DreamsScreenState extends State<DreamsScreen> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   Timer? _searchDebounce;
+  bool _opening = false;
+  Future<void> _open(String title, String meaning) async {
+    if (_opening) return;
+    _opening = true;
+    try {
+      await widget.ads?.beforeDream();
+      if (!mounted) return;
+      widget.ads?.completedAction();
+      await showModalBottomSheet<void>(
+        context: context,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (context) => SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 16),
+              Text(meaning, style: Theme.of(context).textTheme.bodyLarge),
+              const SizedBox(height: 20),
+              Text(
+                widget.dreamService.disclaimer,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      );
+    } finally {
+      _opening = false;
+    }
+  }
 
   String _query = '';
   String? _selectedCategory;
@@ -117,10 +155,12 @@ class _DreamsScreenState extends State<DreamsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final borderColor =
-        isDark ? ShweYatColors.borderDark : ShweYatColors.borderLight;
-    final accentColor =
-        isDark ? ShweYatColors.goldMuted : ShweYatColors.tealDeep;
+    final borderColor = isDark
+        ? ShweYatColors.borderDark
+        : ShweYatColors.borderLight;
+    final accentColor = isDark
+        ? ShweYatColors.goldMuted
+        : ShweYatColors.tealDeep;
 
     final entries = widget.dreamService.search(
       _query,
@@ -178,8 +218,10 @@ class _DreamsScreenState extends State<DreamsScreen> {
                           tooltip: 'ရှင်းလင်းမည်',
                         )
                       : null,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
                 ),
               ),
 
@@ -278,7 +320,8 @@ class _DreamsScreenState extends State<DreamsScreen> {
                   separatorBuilder: (_, _) => const SizedBox(width: 6),
                   itemBuilder: (context, idx) {
                     if (idx == 0) {
-                      final selected = !_onlyBookmarked && _selectedCategory == null;
+                      final selected =
+                          !_onlyBookmarked && _selectedCategory == null;
                       return FilterChip(
                         label: const Text('အားလုံး'),
                         selected: selected,
@@ -298,8 +341,8 @@ class _DreamsScreenState extends State<DreamsScreen> {
                           fontWeight: FontWeight.w600,
                           color: selected
                               ? (isDark
-                                  ? ShweYatColors.goldMuted
-                                  : ShweYatColors.tealDark)
+                                    ? ShweYatColors.goldMuted
+                                    : ShweYatColors.tealDark)
                               : theme.textTheme.bodySmall?.color,
                         ),
                         side: BorderSide(
@@ -321,8 +364,8 @@ class _DreamsScreenState extends State<DreamsScreen> {
                           size: 14,
                           color: _onlyBookmarked
                               ? (isDark
-                                  ? ShweYatColors.goldMuted
-                                  : ShweYatColors.tealDark)
+                                    ? ShweYatColors.goldMuted
+                                    : ShweYatColors.tealDark)
                               : theme.textTheme.bodySmall?.color,
                         ),
                         label: Text(label),
@@ -340,8 +383,8 @@ class _DreamsScreenState extends State<DreamsScreen> {
                           fontWeight: FontWeight.w600,
                           color: _onlyBookmarked
                               ? (isDark
-                                  ? ShweYatColors.goldMuted
-                                  : ShweYatColors.tealDark)
+                                    ? ShweYatColors.goldMuted
+                                    : ShweYatColors.tealDark)
                               : theme.textTheme.bodySmall?.color,
                         ),
                         side: BorderSide(
@@ -372,8 +415,8 @@ class _DreamsScreenState extends State<DreamsScreen> {
                         fontWeight: FontWeight.w600,
                         color: selected
                             ? (isDark
-                                ? ShweYatColors.goldMuted
-                                : ShweYatColors.tealDark)
+                                  ? ShweYatColors.goldMuted
+                                  : ShweYatColors.tealDark)
                             : theme.textTheme.bodySmall?.color,
                       ),
                       side: BorderSide(
@@ -425,7 +468,8 @@ class _DreamsScreenState extends State<DreamsScreen> {
                               style: theme.textTheme.bodySmall,
                               textAlign: TextAlign.center,
                             ),
-                            if (_selectedCategory != null || _onlyBookmarked) ...[
+                            if (_selectedCategory != null ||
+                                _onlyBookmarked) ...[
                               const SizedBox(height: 12),
                               TextButton(
                                 onPressed: () => setState(() {
@@ -460,77 +504,80 @@ class _DreamsScreenState extends State<DreamsScreen> {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Card(
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(14, 12, 8, 14),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Padding(
-                                      padding: const EdgeInsets.only(top: 2),
-                                      child: Text(
-                                        d.title,
-                                        style:
-                                            theme.textTheme.titleSmall?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          color: accentColor,
+                        child: InkWell(
+                          onTap: () => _open(d.title, d.meaning),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(14, 12, 8, 14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(
+                                      child: Padding(
+                                        padding: const EdgeInsets.only(top: 2),
+                                        child: Text(
+                                          d.title,
+                                          style: theme.textTheme.titleSmall
+                                              ?.copyWith(
+                                                fontWeight: FontWeight.w700,
+                                                color: accentColor,
+                                              ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    margin: const EdgeInsets.only(top: 2),
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
+                                    const SizedBox(width: 6),
+                                    Container(
+                                      margin: const EdgeInsets.only(top: 2),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                        vertical: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: isDark
+                                            ? const Color(0xFF263333)
+                                            : ShweYatColors.cream,
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        d.category,
+                                        style: theme.textTheme.labelSmall,
+                                      ),
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: isDark
-                                          ? const Color(0xFF263333)
-                                          : ShweYatColors.cream,
-                                      borderRadius: BorderRadius.circular(8),
+                                    IconButton(
+                                      onPressed: () => _toggleBookmark(d.id),
+                                      visualDensity: VisualDensity.compact,
+                                      constraints: const BoxConstraints(
+                                        minWidth: 34,
+                                        minHeight: 34,
+                                      ),
+                                      padding: EdgeInsets.zero,
+                                      tooltip: saved
+                                          ? 'သိမ်းထားခြင်း ဖယ်ရှားမည်'
+                                          : 'သိမ်းဆည်းမည်',
+                                      icon: Icon(
+                                        saved
+                                            ? Icons.bookmark_rounded
+                                            : Icons.bookmark_border_rounded,
+                                        size: 20,
+                                        color: saved
+                                            ? ShweYatColors.goldMuted
+                                            : theme.textTheme.bodySmall?.color,
+                                      ),
                                     ),
-                                    child: Text(
-                                      d.category,
-                                      style: theme.textTheme.labelSmall,
-                                    ),
-                                  ),
-                                  IconButton(
-                                    onPressed: () => _toggleBookmark(d.id),
-                                    visualDensity: VisualDensity.compact,
-                                    constraints: const BoxConstraints(
-                                      minWidth: 34,
-                                      minHeight: 34,
-                                    ),
-                                    padding: EdgeInsets.zero,
-                                    tooltip: saved
-                                        ? 'သိမ်းထားခြင်း ဖယ်ရှားမည်'
-                                        : 'သိမ်းဆည်းမည်',
-                                    icon: Icon(
-                                      saved
-                                          ? Icons.bookmark_rounded
-                                          : Icons.bookmark_border_rounded,
-                                      size: 20,
-                                      color: saved
-                                          ? ShweYatColors.goldMuted
-                                          : theme.textTheme.bodySmall?.color,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: Text(
-                                  d.meaning,
-                                  style: theme.textTheme.bodyMedium,
+                                  ],
                                 ),
-                              ),
-                            ],
+                                const SizedBox(height: 4),
+                                Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: Text(
+                                    d.meaning,
+                                    style: theme.textTheme.bodyMedium,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
