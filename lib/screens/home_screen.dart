@@ -412,6 +412,16 @@ class _HomeScreenState extends State<HomeScreen> {
                       color: theme.colorScheme.onSurface,
                     ),
                   ),
+                  if (horoscope.quote.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'ယနေ့ စိတ်ခွန်အား • ${horoscope.quote}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: isDark ? ShweYatColors.goldMuted : ShweYatColors.tealDeep,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 12),
                   Container(
                     padding: const EdgeInsets.symmetric(

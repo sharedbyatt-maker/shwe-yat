@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'reading_history.dart';
 import 'package:flutter/services.dart';
 import '../core/baydin/baydin_engine.dart';
 import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
@@ -12,6 +13,7 @@ import '../models/weekly_horoscope.dart';
 /// selection for daily and weekly readings.
 class HoroscopeService {
   Map<String, dynamic>? _templates;
+  final history = ReadingHistory();
   bool _loaded = false;
 
   bool get isLoaded => _loaded;
@@ -82,7 +84,7 @@ class HoroscopeService {
         summary: 'စိတ်ချမ်းသာစရာ သတင်းကောင်း ကြားရတတ်သော နေ့ဖြစ်သည်။',
         work: 'စနစ်တကျ အာရုံစိုက် လုပ်ဆောင်ပါက အဆင်ပြေနိုင်သည်။',
         money: 'မလိုအပ်သော အသုံးစရိတ်များကို သတိထား စိစစ်သင့်သည်။',
-        health: 'အိပ်ချိန်မှန်အောင် ဂရုစိုက်ပြီး ရေများများသောက်ပါ။',
+        health: 'ကိုယ့်အတွက် အေးဆေးနားချိန်လေး ရှာကြည့်ပါ။',
         love: 'စကားချိုချိုသာသာ ပြောဆိုခြင်းဖြင့် နွေးထွေးမှု ရရှိနိုင်သည်။',
         yadaya: 'အိမ်ဘုရားတွင် သောက်တော်ရေ ကပ်လှူပြီး မေတ္တာပို့ ဆုတောင်းပါ။',
         luckyColorNameMm: 'ရွှေဝါရောင်',
@@ -93,33 +95,69 @@ class HoroscopeService {
     }
 
     final pools = data['pools'] as Map<String, dynamic>;
-    final tonedSummaries =
-        data['toned_summaries'] as Map<String, dynamic>? ?? const {};
-    final tonedWork = data['toned_work'] as Map<String, dynamic>? ?? const {};
     final colors = data['lucky_colors'] as List<dynamic>;
     final directions = data['directions_mm'] as List<dynamic>;
+    final seed = '${sign.id}_$dateKey';
+    final (base, width) = switch (alignment.relation) {
+      PlanetaryRelation.innerFriend => (90, 9),
+      PlanetaryRelation.harmonyPair => (83, 7),
+      PlanetaryRelation.neutral => (72, 11),
+      PlanetaryRelation.innerEnemy => (60, 12),
+    };
+    const times = [
+      'မနက် ၇:၀၀ – ၉:၀၀',
+      'မနက် ၈:၀၀ – ၁၀:၀၀',
+      'မနက် ၉:၀၀ – ၁၁:၀၀',
+      'နေ့လယ် ၁:၀၀ – ၃:၀၀',
+      'နေ့လယ် ၂:၀၀ – ၄:၀၀',
+      'ညနေ ၄:၀၀ – ၆:၀၀',
+    ];
 
-    String pickPool(String category) {
-      final list = pools[category] as List<dynamic>? ?? const [];
-      if (list.isEmpty) return '';
-      final idx = _indexFor('${sign.id}_${dateKey}_$category', list.length);
-      return list[idx].toString();
+    // The planetary pattern repeats weekly. Count occurrences of this
+    // tone since Monday 1970-01-05, independent of missed app visits.
+    final monday = DateTime.utc(date.year, date.month, date.day - date.weekday + 1);
+    final weeks = monday.difference(DateTime.utc(1970, 1, 5)).inDays ~/ 7;
+    var perWeek = 0;
+    var earlier = 0;
+    for (var i = 0; i < 7; i++) {
+      final day = monday.add(Duration(days: i));
+      if (BaydinEngine.dailyAlignment(sign, day).toneKey == alignment.toneKey) {
+        perWeek++;
+        if (day.weekday < date.weekday) earlier++;
+      }
+    }
+    final ordinal = weeks * perWeek + earlier;
+
+    String pick(String category) {
+      final tones = pools[category] as Map<String, dynamic>;
+      final list = tones[alignment.toneKey] as List<dynamic>;
+      final key = '${sign.id}_${alignment.toneKey}_$category';
+      // Coprime strides visit every entry before repeating. Vary the
+      // permutation by cycle so the six categories do not repeat together.
+      final n = list.length;
+      final cycle = (ordinal - ordinal % n) ~/ n;
+      var step = 4 + _indexFor(key, n ~/ 2);
+      while (step.gcd(n) != 1) {
+        step++;
+      }
+      // Stagger cycle starts to keep combinations fresh across the year.
+      final advance = switch (category) {
+        'summary' => 0,
+        'work' => 1,
+        'money' => 2,
+        'health' => 3,
+        'love' => 4,
+        _ => 5,
+      };
+      final shift = _indexFor('${key}_start', n);
+      return list[((ordinal + cycle * advance) * step + shift) % n] as String;
     }
 
-    String pickToned(
-      Map<String, dynamic> tonedMap,
-      String fallbackCategory,
-      String seedTag,
-    ) {
-      final list = tonedMap[alignment.toneKey] as List<dynamic>?;
-      if (list != null && list.isNotEmpty) {
-        final idx = _indexFor(
-          '${sign.id}_${dateKey}_${alignment.toneKey}_$seedTag',
-          list.length,
-        );
-        return list[idx].toString();
-      }
-      return pickPool(fallbackCategory);
+    String extra(String key) {
+      final list = data[key] as List<dynamic>;
+      final day = weeks * 7 + date.weekday;
+      return list[(day + _indexFor('${sign.id}_$key', list.length)) %
+          list.length] as String;
     }
 
     final colorMap = colors[
@@ -134,12 +172,19 @@ class HoroscopeService {
       date: normalizedDate,
       alignment: alignment,
       starRating: alignment.starRating,
-      summary: pickToned(tonedSummaries, 'summary', 'summary'),
-      work: pickToned(tonedWork, 'work', 'work'),
-      money: pickPool('money'),
-      health: pickPool('health'),
-      love: pickPool('love'),
-      yadaya: pickPool('yadaya'),
+      scores: {
+        for (final key in ['work', 'money', 'love', 'health'])
+          key: base + _indexFor('${seed}_score_$key', width),
+      },
+      luckyTime: times[_indexFor('${seed}_time', times.length)],
+      avoidTip: extra('avoid_tips'),
+      quote: extra('daily_quotes'),
+      summary: pick('summary'),
+      work: pick('work'),
+      money: pick('money'),
+      health: pick('health'),
+      love: pick('love'),
+      yadaya: pick('yadaya'),
       luckyColorNameMm: colorMap['name_mm']?.toString() ?? 'ရွှေဝါရောင်',
       luckyColor: _parseHexColor(colorMap['hex']?.toString() ?? '#D4A017'),
       luckyDirectionMm: direction,
@@ -220,7 +265,7 @@ class HoroscopeService {
       ),
       wellbeingFocusMm: pickWeekly(
         'wellbeing_focus',
-        'အိပ်ချိန်မှန်အောင် ဂရုစိုက်ပြီး နေ့စဉ် ရေလုံလောက်စွာ သောက်ပါ။',
+        'ကိုယ်နှစ်သက်တဲ့ ဝါသနာလေးကို အချိန်ပေးကြည့်ပါ။',
       ),
       luckyColorNameMm: luckyColorName,
       luckyColor: luckyColor,

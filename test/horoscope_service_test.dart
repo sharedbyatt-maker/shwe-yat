@@ -15,16 +15,56 @@ void main() {
   });
 
   group('Horoscope content & policy guardrails', () {
-    test('has at least 30 variations in every category pool', () {
+    test('six tone pools have 480+ globally distinct entries and unique extras', () {
       final decoded = jsonDecode(rawJson) as Map<String, dynamic>;
       final pools = decoded['pools'] as Map<String, dynamic>;
-
+      final seen = <String>{};
       for (final key in ['summary', 'work', 'money', 'health', 'love', 'yadaya']) {
-        final list = pools[key] as List<dynamic>;
-        expect(list.length, greaterThanOrEqualTo(30),
-            reason: 'Pool "$key" should have >= 30 variations');
-        expect(list.toSet().length, list.length,
-            reason: 'Pool "$key" should not have duplicates');
+        final group = pools[key] as Map<String, dynamic>;
+        var count = 0;
+        for (final tone in ['positive', 'balanced', 'cautious']) {
+          final items = (group[tone] as List).cast<String>();
+          expect(items, isNotEmpty);
+          for (final line in items) {
+            expect(line.trim(), isNotEmpty);
+            expect(seen.add(line.trim()), isTrue, reason: line);
+            count++;
+          }
+        }
+        expect(count, greaterThanOrEqualTo(80));
+      }
+      expect(seen.length, greaterThanOrEqualTo(480));
+      for (final key in ['avoid_tips', 'daily_quotes']) {
+        final pool = (decoded[key] as List).cast<String>();
+        expect(pool.length, greaterThanOrEqualTo(key == 'avoid_tips' ? 30 : 40));
+        for (final line in pool) {
+          expect(line.trim(), isNotEmpty);
+          expect(seen.add(line.trim()), isTrue);
+        }
+      }
+    });
+
+    test('365 distinct readings for each sign with stable aligned scores', () {
+      for (final sign in MyanmarSign.values) {
+        final seen = <String>{};
+        for (var day = 1; day <= 365; day++) {
+          final date = DateTime(2027, 1, day);
+          final h = service.getDailyHoroscope(sign, date);
+          final other = service.getDailyHoroscope(sign, date);
+          expect(h.scores, other.scores);
+          expect(h.scores.length, 4);
+          final (low, high) = switch (h.starRating) {
+            5 => (83, 98),
+            4 => (72, 82),
+            _ => (60, 71),
+          };
+          expect(h.scores.values, everyElement(inInclusiveRange(low, high)));
+          expect(h.quote, other.quote);
+          expect(h.avoidTip, other.avoidTip);
+          expect(h.luckyTime, other.luckyTime);
+          expect(seen.add([h.summary, h.work, h.money, h.health, h.love, h.yadaya]
+              .join('|')), isTrue, reason: '$sign $date');
+        }
       }
     });
 

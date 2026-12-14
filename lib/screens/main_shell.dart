@@ -189,6 +189,7 @@ class _MainShellState extends State<MainShell> {
         ),
       ),
       HoroscopeScreen(
+        active: _tabIndex == 2,
         profile: widget.profile,
         horoscopeService: widget.horoscopeService,
         adService: widget.adService,

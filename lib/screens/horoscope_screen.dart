@@ -6,6 +6,7 @@ import '../services/ad_service.dart';
 import '../services/analytics_service.dart';
 import '../services/horoscope_service.dart';
 import '../theme/app_theme.dart';
+import '../services/reading_history.dart';
 import '../widgets/baydin/compatibility_view.dart';
 import '../widgets/baydin/mahabote_view.dart';
 import '../widgets/baydin/weekly_view.dart';
@@ -34,10 +35,12 @@ class HoroscopeScreen extends StatefulWidget {
     required this.horoscopeService,
     required this.adService,
     required this.analytics,
+    this.active = true,
     this.externalSubTab,
     this.externalSubTabToken = 0,
   });
 
+  final bool active;
   final UserProfile profile;
   final HoroscopeService horoscopeService;
   final AdService adService;
@@ -52,6 +55,86 @@ class HoroscopeScreen extends StatefulWidget {
 class _HoroscopeScreenState extends State<HoroscopeScreen>
     with WidgetsBindingObserver {
   late MyanmarSign _viewedSign;
+  ReadingHistory get _history => widget.horoscopeService.history;
+  ReadingProfile? _selected;
+
+  void _select(ReadingProfile? person) {
+    setState(() {
+      _selected = person;
+      _viewedSign = person?.sign ?? widget.profile.sign;
+    });
+  }
+
+  Future<void> _visit() async {
+    await _history.visit(DateTime.now());
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _addProfile() async {
+    final person = await showDialog<ReadingProfile>(
+      context: context,
+      builder: (_) => const _ProfileDialog(),
+    );
+    if (!mounted || person == null) return;
+    final saved = await _history.add(person);
+    if (!mounted) return;
+    if (saved) {
+      _select(person);
+    } else {
+      _storageError();
+    }
+  }
+
+  Future<void> _deleteProfile(ReadingProfile person) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('${person.name} ကို စာရင်းမှ ဖယ်မလား'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('မဖယ်တော့ပါ'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('ဖယ်မည်'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    final removed = await _history.remove(person);
+    if (!mounted) return;
+    if (removed) {
+      _select(_selected == person ? null : _selected);
+    } else {
+      _storageError();
+    }
+  }
+
+  void _storageError() {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('အပြောင်းအလဲ သိမ်းမရပါ။ ပြန်စမ်းကြည့်ပါ။')),
+    );
+  }
+
+  Widget _personChip(ReadingProfile? person) {
+    final selected = _selected == person;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: InputChip(
+        selected: selected,
+        showCheckmark: false,
+        selectedColor: ShweYatColors.tealDeep,
+        labelStyle: TextStyle(color: selected ? Colors.white : null),
+        deleteIconColor: selected ? Colors.white : null,
+        label: Text(person?.name ?? 'ကိုယ်တိုင်'),
+        onPressed: () => _select(person),
+        onDeleted: person == null ? null : () => _deleteProfile(person),
+      ),
+    );
+  }
+
   HoroscopeSubTab _subTab = HoroscopeSubTab.today;
   bool _yadayaUnlockedToday = false;
   bool _isUnlocking = false;
@@ -61,6 +144,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _viewedSign = widget.profile.sign;
+    if (widget.active) _visit();
     if (widget.externalSubTab != null) {
       _subTab = widget.externalSubTab!;
     }
@@ -76,6 +160,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
+      if (widget.active && ModalRoute.of(context)?.isCurrent == true) _visit();
       // Re-check today's date so Yadaya unlock resets properly after midnight.
       _loadDailyUnlockState();
     }
@@ -91,7 +176,11 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
   @override
   void didUpdateWidget(covariant HoroscopeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.profile.sign != widget.profile.sign) {
+    if (widget.active && !oldWidget.active) {
+      _visit();
+      _loadDailyUnlockState();
+    }
+    if (_selected == null && oldWidget.profile.sign != widget.profile.sign) {
       _viewedSign = widget.profile.sign;
     }
     if (widget.externalSubTabToken != oldWidget.externalSubTabToken &&
@@ -152,6 +241,11 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
       DateTime.now(),
     );
 
+    final person = _selected;
+    final readingProfile = person == null
+        ? widget.profile
+        : widget.profile.copyWith(birthDate: person.birthDate, sign: person.sign);
+
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       child: Column(
@@ -196,6 +290,33 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
           ),
 
           const SizedBox(height: 12),
+
+          if (_history.count > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: ShweYatColors.goldMuted.withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text('🔥 ${_history.count} ရက်ဆက်တိုက်',
+                  style: theme.textTheme.labelMedium),
+            ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                _personChip(null),
+                for (final member in _history.people) _personChip(member),
+                if (_history.people.length < ReadingHistory.maxExtras)
+                  ActionChip(
+                    avatar: const Icon(Icons.person_add_outlined, size: 18),
+                    label: const Text('ထပ်ထည့်မည်'),
+                    onPressed: _addProfile,
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
 
           // 4-Tab Top Segmented Control: ယနေ့ | တစ်ပတ်စာ | မဟာဘုတ် | တွဲဖက်
           Container(
@@ -270,10 +391,12 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                 },
               ),
             HoroscopeSubTab.mahabote => MahaboteView(
-                profile: widget.profile,
+                key: ValueKey(person),
+                profile: readingProfile,
               ),
             HoroscopeSubTab.compatibility => CompatibilityView(
-                profile: widget.profile,
+                key: ValueKey(person),
+                profile: readingProfile,
                 analytics: widget.analytics,
               ),
           },
@@ -517,28 +640,52 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
 
         const SizedBox(height: 14),
 
+        if (horoscope.quote.isNotEmpty) ...[
+          _CategoryCard(
+            icon: Icons.wb_sunny_outlined,
+            title: 'ယနေ့ စိတ်ခွန်အား',
+            text: horoscope.quote,
+          ),
+          const SizedBox(height: 10),
+          _CategoryCard(
+            icon: Icons.schedule_rounded,
+            title: 'ယနေ့ ကံကောင်းအချိန်',
+            text: horoscope.luckyTime,
+          ),
+          const SizedBox(height: 10),
+          _CategoryCard(
+            icon: Icons.lightbulb_outline,
+            title: 'ယနေ့ ရှောင်ရန်',
+            text: horoscope.avoidTip,
+          ),
+          const SizedBox(height: 10),
+        ],
         _CategoryCard(
           icon: Icons.work_outline_rounded,
           title: 'အလုပ်အကိုင်',
           text: horoscope.work,
+          score: horoscope.scores['work'],
         ),
         const SizedBox(height: 10),
         _CategoryCard(
           icon: Icons.account_balance_wallet_outlined,
           title: 'ငွေကြေး',
           text: horoscope.money,
+          score: horoscope.scores['money'],
         ),
         const SizedBox(height: 10),
         _CategoryCard(
           icon: Icons.favorite_border_rounded,
           title: 'ကျန်းမာရေး',
           text: horoscope.health,
+          score: horoscope.scores['health'],
         ),
         const SizedBox(height: 10),
         _CategoryCard(
           icon: Icons.people_outline_rounded,
           title: 'ဆက်ဆံရေး / အချစ်ရေး',
           text: horoscope.love,
+          score: horoscope.scores['love'],
         ),
 
         const SizedBox(height: 14),
@@ -656,11 +803,13 @@ class _CategoryCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.text,
+    this.score,
   });
 
   final IconData icon;
   final String title;
   final String text;
+  final int? score;
 
   @override
   Widget build(BuildContext context) {
@@ -682,14 +831,36 @@ class _CategoryCard extends StatelessWidget {
                       : ShweYatColors.tealDeep,
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  title,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
+                Expanded(
+                  child: Text(
+                    title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
+                if (score != null)
+                  Text('$score%', style: theme.textTheme.labelLarge),
               ],
             ),
+            if (score != null) ...[
+              const SizedBox(height: 8),
+              TweenAnimationBuilder<double>(
+                duration: const Duration(milliseconds: 480),
+                curve: Curves.easeOutCubic,
+                tween: Tween(begin: 0.0, end: score! / 100),
+                builder: (context, value, _) => ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    semanticsLabel: title,
+                    value: value,
+                    minHeight: 6,
+                    color: isDark ? ShweYatColors.goldMuted : ShweYatColors.tealDeep,
+                    backgroundColor: ShweYatColors.goldMuted.withValues(alpha: 0.18),
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 6),
             Text(
               text,
@@ -698,6 +869,85 @@ class _CategoryCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ProfileDialog extends StatefulWidget {
+  const _ProfileDialog();
+
+  @override
+  State<_ProfileDialog> createState() => _ProfileDialogState();
+}
+
+class _ProfileDialogState extends State<_ProfileDialog> {
+  String _name = '';
+  DateTime? _birth;
+  bool _afternoon = false;
+
+  Future<void> _chooseDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      firstDate: DateTime(1920),
+      lastDate: DateTime.now(),
+      initialDate: _birth ?? DateTime(1996, 6, 15),
+      helpText: 'မွေးနေ့ ရွေးချယ်ပါ',
+      confirmText: 'ရွေးမည်',
+      cancelText: 'မရွေးတော့ပါ',
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _birth = picked;
+      _afternoon = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final date = _birth;
+    final person = date == null
+        ? null
+        : ReadingProfile(_name, date, afternoon: _afternoon);
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('မိသားစုဝင် ထည့်မည်'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            maxLength: 24,
+            decoration: const InputDecoration(labelText: 'အမည် (ဥပမာ အမေ)'),
+            onChanged: (value) => setState(() => _name = value.trim()),
+          ),
+          OutlinedButton.icon(
+            onPressed: _chooseDate,
+            icon: const Icon(Icons.calendar_today_outlined),
+            label: Text(date == null
+                ? 'မွေးနေ့ ရွေးချယ်ပါ'
+                : '${date.day}/${date.month}/${date.year}'),
+          ),
+          if (date?.weekday == DateTime.wednesday)
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('မွန်းလွဲပိုင်းဖွား (ရာဟု)'),
+              value: _afternoon,
+              onChanged: (value) => setState(() => _afternoon = value),
+            ),
+          if (person != null) Text('နေ့နံ • ${person.sign.nameMm}'),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('မလုပ်တော့ပါ'),
+        ),
+        FilledButton(
+          onPressed: person == null || _name.isEmpty
+              ? null
+              : () => Navigator.pop(context, person),
+          child: const Text('သိမ်းမည်'),
+        ),
+      ],
     );
   }
 }

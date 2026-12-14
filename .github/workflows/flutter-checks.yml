@@ -1,0 +1,21 @@
+name: Shwe Yat Flutter checks
+on:
+  pull_request:
+    branches: [main]
+    paths: ['lib/**', 'test/**', 'assets/data/horoscope_templates.json', 'pubspec.*']
+permissions:
+  contents: read
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test

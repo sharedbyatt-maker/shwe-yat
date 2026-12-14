@@ -8,6 +8,38 @@ import 'package:shwe_yat/models/weather_data.dart';
 import 'package:shwe_yat/services/weather_service.dart';
 
 void main() {
+  test('invalid MET data never replaces a cache or fabricates zero', () async {
+    SharedPreferences.setMockInitialValues({});
+    final city = CityPreset.fromId('bkk');
+    final rows = <Map<String, dynamic>>[];
+    final service = WeatherService(client: MockClient((request) async {
+      expect(request.headers['User-Agent'], 'ShweYat/1.0 (mailto:support@sharedbyatt.com)');
+      return http.Response(jsonEncode({'properties': {'timeseries': rows}}), 200);
+    }));
+    Future<WeatherFetchResult> refresh() =>
+        service.fetchWeather(city, forceRefresh: true);
+    expect((await refresh()).report, isNull);
+    rows.add({'time': '2026-12-12T06:00:00Z'});
+    expect((await refresh()).report, isNull);
+    expect(await service.loadCachedWeather(city), isNull);
+    rows.add({
+      'time': '2026-12-12T07:00:00Z',
+      'data': {
+        'instant': {
+          'details': {'air_temperature': 0.0},
+        },
+      },
+    });
+    final valid = await refresh();
+    expect(valid.report?.currentTemp, 0.0);
+    expect(valid.fromCache, isFalse);
+    rows.clear();
+    final fallback = await refresh();
+    expect(fallback.fromCache, isTrue);
+    expect(fallback.isOfflineFallback, isTrue);
+    expect(fallback.report?.fetchedAt, valid.report?.fetchedAt);
+  });
+
   group('WmoWeatherInfo & MET Norway symbol mapping', () {
     test('maps WMO codes and MET Norway symbols to Burmese labels', () {
       expect(WmoWeatherInfo.fromCode(0).labelMm, 'သာယာကြည်လင်');
