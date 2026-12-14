@@ -24,6 +24,7 @@ class ShweYatApp extends StatefulWidget {
   const ShweYatApp({
     super.key,
     this.initialProfile,
+    this.clearReadingExports = ReadingExports.clear,
     this.holidayService,
     this.horoscopeService,
     this.dreamService,
@@ -37,6 +38,7 @@ class ShweYatApp extends StatefulWidget {
   });
 
   final UserProfile? initialProfile;
+  final Future<void> Function() clearReadingExports;
   final HolidayService? holidayService;
   final HoroscopeService? horoscopeService;
   final DreamService? dreamService;
@@ -262,7 +264,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
 
   Future<void> _handleClearLocalData() async {
     final prefs = await SharedPreferences.getInstance();
-    await ReadingExports.clear();
+    await widget.clearReadingExports();
     if (!await prefs.clear()) {
       throw StateError('Unable to clear local preferences');
     }

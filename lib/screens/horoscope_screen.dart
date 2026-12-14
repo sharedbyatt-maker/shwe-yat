@@ -179,6 +179,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                 for (final i in [start, start + 1])
                   Expanded(
                     child: Card(
+                      margin: EdgeInsets.only(top: 8, right: i.isEven ? 4 : 0, left: i.isOdd ? 4 : 0),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         key: ValueKey('baydin-$i'),
@@ -186,11 +187,17 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 10,
-                            vertical: 11,
+                            vertical: 14,
                           ),
                           child: Row(
                             children: [
-                              Icon(tools[i].$1, size: 21, color: theme.colorScheme.primary),
+                              Icon(
+                                tools[i].$1,
+                                size: 21,
+                                color: theme.brightness == Brightness.dark
+                                    ? ShweYatColors.goldMuted
+                                    : ShweYatColors.tealDeep,
+                              ),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(tools[i].$2, style: theme.textTheme.labelLarge),
@@ -395,9 +402,17 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                 color: ShweYatColors.goldMuted.withValues(alpha: 0.14),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Text(
-                '🔥 ${_history.count} ရက်ဆက်တိုက်',
-                style: theme.textTheme.labelMedium,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.local_fire_department_rounded,
+                      color: ShweYatColors.goldMuted, size: 16),
+                  const SizedBox(width: 4),
+                  Flexible(child: Text(
+                    '${_history.count} ရက်ဆက်တိုက်',
+                    style: theme.textTheme.labelMedium,
+                  )),
+                ],
               ),
             ),
           SingleChildScrollView(

@@ -59,10 +59,10 @@ class HoroscopeService {
 
   /// Returns ISO-8601 year-week identifier such as `2026W50`.
   static String isoYearWeek(DateTime date) {
-    final d = DateTime(date.year, date.month, date.day);
+    final d = DateTime.utc(date.year, date.month, date.day);
     // ISO week date: Thursday of the current week determines the ISO week-year.
     final thursday = d.add(Duration(days: DateTime.thursday - d.weekday));
-    final firstJan = DateTime(thursday.year, 1, 1);
+    final firstJan = DateTime.utc(thursday.year, 1, 1);
     final weekNumber = ((thursday.difference(firstJan).inDays) ~/ 7) + 1;
     return '${thursday.year}W${weekNumber.toString().padLeft(2, '0')}';
   }
@@ -156,8 +156,16 @@ class HoroscopeService {
     String extra(String key) {
       final list = data[key] as List<dynamic>;
       final day = weeks * 7 + date.weekday;
-      return list[(day + _indexFor('${sign.id}_$key', list.length)) %
-          list.length] as String;
+      // Reorder within four-day blocks each cycle. Every entry still appears
+      // once per cycle, and repeats are at least length - 3 days apart.
+      final n = list.length;
+      final position = day % n;
+      final cycle = (day - position) ~/ n;
+      final start = position - position % 4;
+      final size = (n - start).clamp(1, 4);
+      final offset = _indexFor('${sign.id}_${key}_${cycle}_$start', size);
+      final slot = start + (position - start + offset) % size;
+      return list[(slot + _indexFor('${sign.id}_$key', n)) % n] as String;
     }
 
     final colorMap = colors[
@@ -193,21 +201,34 @@ class HoroscopeService {
     );
   }
 
+  /// The Sunday evening reminder announces the coming week.
+  static DateTime weeklyReference(DateTime local) {
+    if (local.weekday == DateTime.sunday && local.hour >= 19) {
+      return DateTime(local.year, local.month, local.day + 1);
+    }
+    return local;
+  }
+
   /// Generates a deterministic weekly outlook seeded by `signId + ISO_year_week`,
   /// highlighting the best day of the week via `BaydinEngine`.
   WeeklyHoroscope getWeeklyHoroscope(MyanmarSign sign, DateTime referenceDate) {
     final normalized =
         DateTime(referenceDate.year, referenceDate.month, referenceDate.day);
-    final weekStart =
-        normalized.subtract(Duration(days: normalized.weekday - 1));
-    final weekEnd = weekStart.add(const Duration(days: 6));
+    // Civil weekdays must not move when a DST transition changes day length.
+    DateTime dayOfWeek(int offset) => DateTime(
+      normalized.year,
+      normalized.month,
+      normalized.day - normalized.weekday + 1 + offset,
+    );
+    final weekStart = dayOfWeek(0);
+    final weekEnd = dayOfWeek(6);
     final weekKey = isoYearWeek(normalized);
 
     // Find best day of the week (Mon..Sun) using planetary alignment.
     DateTime bestDay = weekStart;
     var bestAlign = BaydinEngine.dailyAlignment(sign, weekStart);
     for (var i = 1; i < 7; i++) {
-      final candidate = weekStart.add(Duration(days: i));
+      final candidate = dayOfWeek(i);
       final align = BaydinEngine.dailyAlignment(sign, candidate);
       if (align.starRating > bestAlign.starRating) {
         bestDay = candidate;

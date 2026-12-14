@@ -20,15 +20,17 @@ class WeeklyView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final weekly =
-        horoscopeService.getWeeklyHoroscope(viewedSign, DateTime.now());
+    final now = DateTime.now();
+    final reference = HoroscopeService.weeklyReference(now);
+    final weekly = horoscopeService.getWeeklyHoroscope(viewedSign, reference);
+    final label = reference.isAfter(now) ? 'လာမည့်အပတ်' : 'တစ်ပတ်စာ';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // 8-sign pill selector
         SizedBox(
-          height: 38,
+          height: 48 + (MediaQuery.textScalerOf(context).scale(12) - 12).abs() * 2,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: MyanmarSign.values.length,
@@ -93,7 +95,7 @@ class WeeklyView extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${weekly.sign.fullNameMm} • တစ်ပတ်စာ',
+                          '${weekly.sign.fullNameMm} • $label',
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,

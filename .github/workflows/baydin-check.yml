@@ -23,7 +23,8 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - if: always()
-        run: flutter test --reporter expanded
+        run: timeout 150s flutter test --reporter expanded
+      - run: TZ=America/New_York flutter test test/horoscope_service_test.dart --reporter expanded
   android:
     runs-on: ubuntu-latest
     steps:
