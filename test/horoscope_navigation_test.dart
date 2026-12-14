@@ -85,6 +85,8 @@ void main() {
     await prefs.setStringList('fortune_v1_self', ['2026-12-14', '3']);
     await prefs.setBool('chant_star_1', true);
     await prefs.setInt('chant_count_1', 3);
+    await prefs.setInt('chant_last', 1);
+    await prefs.setInt('chant_size', 23);
     await prefs.setInt('ads_last_open', 10);
     shell.adService.pacing.actions = 4;
     await shell.onClearLocalData();
@@ -93,6 +95,8 @@ void main() {
       "fortune_v1_self",
       "chant_star_1",
       "chant_count_1",
+      "chant_last",
+      "chant_size",
       "ads_last_open",
     ]) {
       expect(prefs.containsKey(key), false);

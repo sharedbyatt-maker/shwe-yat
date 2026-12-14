@@ -19,6 +19,7 @@ class AdService extends ChangeNotifier {
       _privacyOptionsRequired = false;
   bool _disposed = false, _busy = false, _privacy = false;
   int _generation = 0;
+  int get consentGeneration => _generation;
   final _ready = <FullScreenKind, (AdWithoutView, DateTime)>{};
   final _loading = <FullScreenKind>{};
   bool get isInitialized => _initialized;

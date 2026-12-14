@@ -19,7 +19,7 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
   final _key = GlobalKey();
   int _style = 0;
   bool _busy = false;
-  int? _unlocked;
+  final _unlocked = <int>{};
   static const styles = [
     ('Deep Teal Gold', ShweYatColors.tealDeep),
     ('Midnight Lacquer', ShweYatColors.inkDark),
@@ -39,9 +39,9 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
     if (_busy) return;
     setState(() => _busy = true);
     try {
-      if (_unlocked != _style && !await unlock(context, widget.ads)) return;
+      if (!_unlocked.contains(_style) && !await unlock(context, widget.ads)) return;
       if (!mounted) return;
-      _unlocked = _style;
+      _unlocked.add(_style);
       await exportPng(context, _key);
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -114,11 +114,16 @@ class _WallpaperScreenState extends State<WallpaperScreen> {
                   ),
               ],
             ),
-            if (_unlocked != _style)
-              const Text(
-                'ကြော်ငြာတစ်ခု ကြည့်ပြီး ရွေးထားတဲ့ HD ပုံကို ရယူပါ။',
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Text(
+                _unlocked.contains(_style)
+                    ? 'HD 1080 × 1920 • ထပ်မံ မျှဝေနိုင်ပါပြီ'
+                    : 'ကြော်ငြာတစ်ခု ကြည့်ပြီး ရွေးထားတဲ့ HD ပုံကို ရယူပါ။',
                 textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
               ),
+            ),
             FilledButton.icon(
               onPressed: _busy ? null : _export,
               icon: const Icon(Icons.ios_share),
