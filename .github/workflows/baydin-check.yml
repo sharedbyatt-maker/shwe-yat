@@ -21,8 +21,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - run: flutter pub get
-      - run: flutter test test/preview_test.dart --reporter expanded
-      - uses: actions/upload-artifact@v4
-        with:
-          name: preview
-          path: preview/*.png
+      - run: flutter analyze
+      - if: always()
+        run: TZ=Asia/Yangon timeout 150s flutter test --reporter expanded
+      - run: TZ=America/New_York flutter test test/horoscope_service_test.dart --reporter expanded
