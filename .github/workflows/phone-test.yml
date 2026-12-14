@@ -1,0 +1,42 @@
+name: Phone test APK
+on:
+  push:
+    branches: [codex/phone-test-7363722]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Build universal APK with test signing
+        run: |
+          sed -i 's/-Xmx1536m/-Xmx4g/;s/MaxMetaspaceSize=512m/MaxMetaspaceSize=1g/' android/gradle.properties
+          flutter build apk --release --no-pub
+      - name: Verify signature and package
+        run: |
+          set -eo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          cp build/app/outputs/flutter-apk/app-release.apk ShweYat-1.0.0-test.apk
+          "$tools/apksigner" verify --verbose --print-certs ShweYat-1.0.0-test.apk
+          "$tools/aapt" dump badging ShweYat-1.0.0-test.apk > badging.txt
+          grep -E "^(package:|sdkVersion:|targetSdkVersion:|native-code:)" badging.txt
+          grep -q "^package: name='com.sharedbyatt.shwe_yat'" badging.txt
+          sha256sum ShweYat-1.0.0-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShweYat-1.0.0-test
+          path: ShweYat-1.0.0-test.apk
+          compression-level: 0
+          retention-days: 14
