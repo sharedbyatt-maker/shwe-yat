@@ -8,4 +8,6 @@ For a production release with the upload key configured, build with JDK 21 and r
 flutter build appbundle --release --dart-define=SHWE_YAT_LIVE_ADS=true
 ```
 
-Pass the flag once. Android Gradle and Dart both read it. Existing UMP consent controls still apply. Confirm the package and all three ad units in AdMob before distribution. This flag does not configure Play signing.
+Pass the flag once. Android Gradle and Dart both read it. Existing UMP consent controls still apply. Confirm the package and all four ad units (banner, interstitial, rewarded and app open) in AdMob before distribution. This flag does not configure Play signing.
+
+The Android App Open ID defaults to the configured production unit for opted-in release builds. An optional `--dart-define=SHWE_YAT_APP_OPEN_ID=...` overrides this unit only for those builds.
