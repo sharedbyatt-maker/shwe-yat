@@ -41,7 +41,7 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   static const String _privacyPolicyUrl =
-      'https://sharedbyatt-maker.github.io/shwe-yat/privacy-policy';
+      'https://shwe-yat.sharedbyatt.workers.dev/privacy-policy';
 
   late UserProfile _profile;
 
