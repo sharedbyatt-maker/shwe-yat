@@ -1,0 +1,35 @@
+name: Website smoke tests
+on:
+  pull_request:
+    branches: [main]
+    paths: ['website/**', '.github/workflows/website.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Serve local assets and check public routes
+        run: |
+          node --check public/language.js
+          npx --yes wrangler@4 dev --local --port 8787 > /tmp/shwe-site.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" || true; cat /tmp/shwe-site.log' EXIT
+          site=http://127.0.0.1:8787
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 4 "$site/" -o /tmp/home
+          cmp /tmp/home public/index.html
+          for path in privacy-policy terms contact data-deletion app-ads.txt emblem.png style.css language.js robots.txt; do
+            curl -fsS "$site/$path" -o /tmp/content
+            if [[ -f "public/$path" ]]; then cmp /tmp/content "public/$path"; else cmp /tmp/content "public/$path.html"; fi
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$site/no-such-page")" = 404
