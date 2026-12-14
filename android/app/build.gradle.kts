@@ -1,8 +1,16 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Flutter passes --dart-define entries as comma-separated Base64 values.
+// Match the Dart opt-in, so phone previews default to Google's sample ads.
+val liveAds = providers.gradleProperty("dart-defines").orNull.orEmpty()
+    .split(",")
+    .any { String(Base64.getDecoder().decode(it), Charsets.UTF_8) == "SHWE_YAT_LIVE_ADS=true" }
 
 android {
     namespace = "com.sharedbyatt.shwe_yat"
@@ -28,10 +36,14 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["shweYatAdMobAppId"] = "ca-app-pub-3940256099942544~3347511713"
     }
 
     buildTypes {
         release {
+            if (liveAds) {
+                manifestPlaceholders["shweYatAdMobAppId"] = "ca-app-pub-7351657203026829~4454115162"
+            }
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")

@@ -9,6 +9,7 @@ import '../services/horoscope_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/mmt_clock_widget.dart';
 import '../widgets/share_card_modal.dart';
+import '../widgets/brand_emblem.dart';
 import '../widgets/weather_forecast_sheet.dart';
 
 /// Home Screen (Single-Screen Morning Digest):
@@ -149,11 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
-                        Icons.auto_awesome,
-                        size: 14,
-                        color: ShweYatColors.goldMuted,
-                      ),
+                      const BrandEmblem(18),
                       const SizedBox(width: 5),
                       Text(
                         widget.profile.sign.nameMm,

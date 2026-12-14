@@ -3,6 +3,7 @@ import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
 import '../core/myanmar_calendar/myanmar_date.dart';
 import '../models/user_profile.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_emblem.dart';
 import '../widgets/city_picker_sheet.dart';
 
 /// 10-second login-free onboarding:
@@ -119,14 +120,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                             alignment: Alignment.center,
-                            child: const Text(
-                              'ရွှေ',
-                              style: TextStyle(
-                                color: ShweYatColors.goldMuted,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 18,
-                              ),
-                            ),
+                            child: const BrandEmblem(34),
                           ),
                           const SizedBox(width: 12),
                           Expanded(
