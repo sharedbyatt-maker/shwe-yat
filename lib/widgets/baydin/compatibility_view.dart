@@ -1,3 +1,4 @@
+import '../../services/ad_service.dart';
 import 'package:material_ui/material_ui.dart';
 import '../../core/baydin/baydin_engine.dart';
 import '../../models/user_profile.dart';
@@ -10,10 +11,12 @@ class CompatibilityView extends StatefulWidget {
   const CompatibilityView({
     super.key,
     required this.profile,
+    required this.ads,
     required this.analytics,
   });
 
   final UserProfile profile;
+  final AdService ads;
   final AnalyticsService analytics;
 
   @override
@@ -21,6 +24,17 @@ class CompatibilityView extends StatefulWidget {
 }
 
 class _CompatibilityViewState extends State<CompatibilityView> {
+  bool _shown=false;
+  bool _checking=false;
+
+  Future<void> _check() async {
+    if(_checking)return;
+    setState(()=>_checking=true);
+    await widget.ads.naturalBreak();
+    if(!mounted)return;
+    widget.ads.completedAction();
+    setState((){_shown=true;_checking=false;});
+  }
   late MyanmarSign _signA;
   late MyanmarSign _signB;
 
@@ -62,7 +76,7 @@ class _CompatibilityViewState extends State<CompatibilityView> {
                         label: 'ပထမ နေ့နံ',
                         value: _signA,
                         onChanged: (v) {
-                          if (v != null) setState(() => _signA = v);
+                          if (v != null) setState(() { _signA = v; _shown=false; });
                         },
                       ),
                     ),
@@ -79,7 +93,7 @@ class _CompatibilityViewState extends State<CompatibilityView> {
                         label: 'ဒုတိယ နေ့နံ',
                         value: _signB,
                         onChanged: (v) {
-                          if (v != null) setState(() => _signB = v);
+                          if (v != null) setState(() { _signB = v; _shown=false; });
                         },
                       ),
                     ),
@@ -92,6 +106,9 @@ class _CompatibilityViewState extends State<CompatibilityView> {
 
         const SizedBox(height: 14),
 
+        Center(child:FilledButton(onPressed:_checking||_shown?null:_check,child:const Text('စစ်ဆေးမယ်'))),
+        if(_shown)...[
+        const SizedBox(height:12),
         // Summary Hero Card
         Container(
           width: double.infinity,
@@ -198,6 +215,7 @@ class _CompatibilityViewState extends State<CompatibilityView> {
           body: report.businessSummaryMm,
           isDark: isDark,
         ),
+      ],
       ],
     );
   }

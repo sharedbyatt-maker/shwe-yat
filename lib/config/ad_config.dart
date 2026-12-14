@@ -46,6 +46,11 @@ class AdConfig {
   static bool get isSupportedMobilePlatform =>
       !kIsWeb && (Platform.isAndroid || Platform.isIOS);
 
+  static String get appOpenAdUnitId {
+    if (!isSupportedMobilePlatform) return "";
+    return Platform.isAndroid ? _resolve(testId: "ca-app-pub-3940256099942544/9257395921", prodId: const String.fromEnvironment("SHWE_YAT_APP_OPEN_ID", defaultValue: "REPLACE_WITH_ANDROID_OPEN")) : "ca-app-pub-3940256099942544/5575463023";
+  }
+
   static String get bannerUnitId {
     if (!isSupportedMobilePlatform) return '';
     return Platform.isAndroid

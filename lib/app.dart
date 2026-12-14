@@ -269,6 +269,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
 
   Future<void> _handleClearLocalData() async {
     _horoscopeService.history.resetInMemory();
+    _adService.resetLocalState();
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.clear();

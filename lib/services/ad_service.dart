@@ -1,3 +1,4 @@
+import 'ad_pacing.dart';
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -14,29 +15,12 @@ enum RewardedAdOutcome {
 /// frequency-capped Interstitial ads, and Rewarded ads for daily Yadaya unlock.
 class AdService extends ChangeNotifier {
   static const String _yadayaUnlockedDateKey = 'yadaya_unlocked_date_v1';
-  static const String _interstitialCountDateKey = 'interstitial_count_date_v1';
-  static const String _interstitialCountKey = 'interstitial_count_v1';
-
-  static const Duration minSessionBeforeFirstInterstitial =
-      Duration(minutes: 3);
-  static const Duration interstitialCooldown = Duration(minutes: 5);
-  static const int minSwitchesBeforeInterstitial = 6;
-  static const int maxInterstitialsPerDay = 4;
-
-  final DateTime _sessionStartedAt = DateTime.now();
-  bool _initialized = false;
-  bool _canRequestAds = false;
-  bool _privacyOptionsRequired = false;
-  InterstitialAd? _interstitialAd;
-  RewardedAd? _rewardedAd;
-  bool _loadingInterstitial = false;
-  bool _loadingRewarded = false;
-
-  int _tabSwitchCount = 0;
-  DateTime? _lastInterstitialShownAt;
-  String? _dailyCountDate;
-  int _dailyInterstitialCount = 0;
-
+  final pacing=AdPacing(DateTime.now());
+  bool _initialized=false, _canRequestAds=false, _privacyOptionsRequired=false;
+  bool _disposed=false, _busy=false, _privacy=false;
+  int _generation=0;
+  final _ready=<FullScreenKind, (AdWithoutView, DateTime)>{};
+  final _loading=<FullScreenKind>{};
   bool get isInitialized => _initialized;
   bool get canRequestAds => _canRequestAds;
   bool get isPrivacyOptionsRequired => _privacyOptionsRequired;
@@ -73,320 +57,173 @@ class AdService extends ChangeNotifier {
   /// Runs UMP consent flow (required for UK/EU diaspora users) and initializes
   /// MobileAds SDK. Fails gracefully when offline.
   Future<void> initialize() async {
-    if (_initialized || !AdConfig.isSupportedMobilePlatform) return;
-
+    if(_initialized||_disposed||!AdConfig.isSupportedMobilePlatform)return;
     try {
-      await _gatherUmpConsent();
-    } catch (_) {
-      // Offline or UMP unavailable: proceed gracefully without blocking app.
-    }
-
-    try {
-      final canRequest = await ConsentInformation.instance.canRequestAds();
-      _canRequestAds = canRequest;
-      final privacyStatus = await ConsentInformation.instance
-          .getPrivacyOptionsRequirementStatus();
-      _privacyOptionsRequired =
-          privacyStatus == PrivacyOptionsRequirementStatus.required;
-    } catch (_) {
-      // Fail-safe: never default to true on UMP error (protects EU/UK compliance).
-      _canRequestAds = false;
-      _privacyOptionsRequired = false;
-    }
-
-    try {
-      await _loadDailyInterstitialCount();
-      await MobileAds.instance.initialize();
-      _initialized = true;
-      if (_canRequestAds) {
-        _preloadInterstitial();
-        _preloadRewarded();
-      }
-    } catch (_) {
-      _initialized = false;
-    }
-  }
-
-  Future<void> _loadDailyInterstitialCount([DateTime? now]) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final today = _todayKey(now);
-      if (prefs.getString(_interstitialCountDateKey) == today) {
-        _dailyCountDate = today;
-        _dailyInterstitialCount = prefs.getInt(_interstitialCountKey) ?? 0;
-      } else {
-        _dailyCountDate = today;
-        _dailyInterstitialCount = 0;
-      }
-    } catch (_) {
-      // Ignore storage errors.
-    }
-  }
-
-  Future<void> _incrementDailyInterstitialCount([DateTime? now]) async {
-    final today = _todayKey(now);
-    if (_dailyCountDate != today) {
-      _dailyCountDate = today;
-      _dailyInterstitialCount = 0;
-    }
-    _dailyInterstitialCount++;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_interstitialCountDateKey, today);
-      await prefs.setInt(_interstitialCountKey, _dailyInterstitialCount);
-    } catch (_) {
-      // Ignore storage errors.
-    }
-  }
-
-  Future<void> _gatherUmpConsent() {
-    final completer = Completer<void>();
-    final params = ConsentRequestParameters();
-
-    ConsentInformation.instance.requestConsentInfoUpdate(
-      params,
-      () async {
+      await pacing.begin(await SharedPreferences.getInstance());
+      final done=Completer<void>();
+      void finish(){if(!done.isCompleted)done.complete();}
+      ConsentInformation.instance.requestConsentInfoUpdate(ConsentRequestParameters(),() async {
         try {
-          await ConsentForm.loadAndShowConsentFormIfRequired((_) {});
-        } catch (_) {
-          // Ignore form display errors when offline.
-        }
-        if (!completer.isCompleted) completer.complete();
-      },
-      (_) {
-        // Offline or consent update failed — fail gracefully.
-        if (!completer.isCompleted) completer.complete();
-      },
-    );
-
-    return completer.future.timeout(
-      const Duration(seconds: 6),
-      onTimeout: () {},
-    );
+          await ConsentForm.loadAndShowConsentFormIfRequired((_)=>finish());
+        } catch(_){finish();}
+      },(_)=>finish());
+      await done.future;
+      if(!_disposed)await _refreshConsent();
+    }catch(_){_invalidate();}
   }
 
-  /// Displays the UMP Privacy / Ad Preferences form when required (EU/UK).
+  Future<void> _refreshConsent() async {
+    final ump=ConsentInformation.instance;
+    _privacyOptionsRequired=await ump.getPrivacyOptionsRequirementStatus()==PrivacyOptionsRequirementStatus.required;
+    final allowed=await ump.canRequestAds();
+    if(allowed&&!_initialized){
+      await MobileAds.instance.initialize();
+      _initialized=true;
+    }
+    if(_disposed)return;
+    _canRequestAds=allowed;
+    if(allowed)_prime();
+    notifyListeners();
+  }
+
+  void _invalidate(){
+    _generation++;
+    _canRequestAds=false;
+    _loading.clear();
+    for(final item in _ready.values){item.$1.dispose();}
+    _ready.clear();
+    if(!_disposed) notifyListeners();
+  }
+
   Future<void> showPrivacyOptionsForm() async {
-    if (!AdConfig.isSupportedMobilePlatform) return;
-    final completer = Completer<void>();
-    try {
-      ConsentForm.showPrivacyOptionsForm((_) {
-        if (!completer.isCompleted) completer.complete();
-      });
-      await completer.future.timeout(
-        const Duration(seconds: 30),
-        onTimeout: () {},
-      );
-      final updated = await ConsentInformation.instance.canRequestAds();
-      if (updated != _canRequestAds) {
-        _canRequestAds = updated;
-        if (!_canRequestAds) {
-          _interstitialAd?.dispose();
-          _rewardedAd?.dispose();
-          _interstitialAd = null;
-          _rewardedAd = null;
-        }
-        notifyListeners();
+    if(_disposed||_busy||_privacy||!AdConfig.isSupportedMobilePlatform)return;
+    _privacy=true;
+    _invalidate();
+    try{
+      final done=Completer<void>();
+      ConsentForm.showPrivacyOptionsForm((_){if(!done.isCompleted)done.complete();});
+      await done.future;
+      if(!_disposed)await _refreshConsent();
+    }catch(_){_invalidate();}finally{_privacy=false;}
+  }
+
+  bool get _allowed=>!_disposed&&_initialized&&_canRequestAds;
+  bool get canResume=>_allowed&&!_busy&&!_privacy;
+
+  void _prime(){
+    if(!_allowed)return;
+    for(final kind in FullScreenKind.values){
+      if(pacing.first&&kind!=FullScreenKind.rewarded)continue;
+      final item=_ready[kind];
+      final lifetime=kind==FullScreenKind.appOpen?AdPacing.openInterval:const Duration(hours:1);
+      if(item!=null){
+        if(DateTime.now().difference(item.$2)<lifetime)continue;
+        _ready.remove(kind);
+        item.$1.dispose();
       }
-    } catch (_) {
-      // Ignore form errors when offline.
+      if(_loading.add(kind))_load(kind,_generation);
     }
   }
 
-  void _preloadInterstitial() {
-    if (!AdConfig.isSupportedMobilePlatform ||
-        !_canRequestAds ||
-        _loadingInterstitial ||
-        _interstitialAd != null) {
-      return;
+  Future<void> _load(FullScreenKind kind,int generation) async {
+    void failed(){if(_generation==generation)_loading.remove(kind);}
+    void loaded(AdWithoutView ad){
+      failed();
+      if(!_allowed||generation!=_generation){ad.dispose();return;}
+      _ready[kind]=(ad,DateTime.now());
     }
-    _loadingInterstitial = true;
-    InterstitialAd.load(
-      adUnitId: AdConfig.interstitialUnitId,
-      request: const AdRequest(),
-      adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) {
-          _loadingInterstitial = false;
-          _interstitialAd = ad;
-        },
-        onAdFailedToLoad: (_) {
-          _loadingInterstitial = false;
-          _interstitialAd = null;
-        },
-      ),
-    );
+    const request=AdRequest();
+    try{
+      switch(kind){
+        case FullScreenKind.appOpen:
+          await AppOpenAd.load(adUnitId:AdConfig.appOpenAdUnitId,adRequest:request,adLoadCallback:AppOpenAdLoadCallback(onAdLoaded:loaded,onAdFailedToLoad:(_)=>failed()));
+        case FullScreenKind.interstitial:
+          await InterstitialAd.load(adUnitId:AdConfig.interstitialUnitId,request:request,adLoadCallback:InterstitialAdLoadCallback(onAdLoaded:loaded,onAdFailedToLoad:(_)=>failed()));
+        case FullScreenKind.rewarded:
+          await RewardedAd.load(adUnitId:AdConfig.rewardedUnitId,request:request,rewardedAdLoadCallback:RewardedAdLoadCallback(onAdLoaded:loaded,onAdFailedToLoad:(_)=>failed()));
+      }
+    }catch(_){failed();}
   }
 
-  void _preloadRewarded() {
-    if (!AdConfig.isSupportedMobilePlatform ||
-        !_canRequestAds ||
-        _loadingRewarded ||
-        _rewardedAd != null) {
-      return;
-    }
-    _loadingRewarded = true;
-    RewardedAd.load(
-      adUnitId: AdConfig.rewardedUnitId,
-      request: const AdRequest(),
-      rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) {
-          _loadingRewarded = false;
-          _rewardedAd = ad;
-        },
-        onAdFailedToLoad: (_) {
-          _loadingRewarded = false;
-          _rewardedAd = null;
-        },
-      ),
-    );
+  void completedAction(){if(!_busy)pacing.actions++;}
+
+  Future<void> beforeDream() async {
+    if(pacing.dreamOpened())await naturalBreak();
   }
 
-  /// Pure frequency-cap check (exposed for unit testing):
-  /// - >= 3 minutes since session start before first interstitial
-  /// - >= 6 tab switches
-  /// - >= 5 minutes cooldown since last interstitial
-  /// - <= 4 interstitials per day
-  bool shouldShowInterstitialNow({
-    required int switchCount,
-    required DateTime? lastShownAt,
-    required DateTime now,
-    DateTime? sessionStartedAt,
-    int dailyShownCount = 0,
-  }) {
-    if (dailyShownCount >= maxInterstitialsPerDay) return false;
-    if (switchCount < minSwitchesBeforeInterstitial) return false;
-    final start = sessionStartedAt ?? _sessionStartedAt;
-    if (now.difference(start) < minSessionBeforeFirstInterstitial) {
-      return false;
-    }
-    if (lastShownAt == null) return true;
-    return now.difference(lastShownAt) >= interstitialCooldown;
+  Future<void> naturalBreak() async {
+    if(!canResume)return;
+    _prime();
+    if(pacing.canInterrupt(DateTime.now()))await _present(FullScreenKind.interstitial);
   }
 
-  /// Call on intentional tab switches only (never on launch, onboarding, or back).
-  void onTabSwitch({DateTime? now}) {
-    _tabSwitchCount++;
-    if (!AdConfig.isSupportedMobilePlatform || !_initialized || !_canRequestAds) {
-      return;
-    }
-
-    final current = now ?? DateTime.now();
-    final today = _todayKey(current);
-    final shownToday =
-        _dailyCountDate == today ? _dailyInterstitialCount : 0;
-
-    if (!shouldShowInterstitialNow(
-      switchCount: _tabSwitchCount,
-      lastShownAt: _lastInterstitialShownAt,
-      now: current,
-      sessionStartedAt: _sessionStartedAt,
-      dailyShownCount: shownToday,
-    )) {
-      _preloadInterstitial();
-      return;
-    }
-
-    final ad = _interstitialAd;
-    if (ad == null) {
-      _preloadInterstitial();
-      return;
-    }
-
-    _interstitialAd = null;
-    _tabSwitchCount = 0;
-    _lastInterstitialShownAt = current;
-    _incrementDailyInterstitialCount(current);
-
-    ad.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (a) {
-        a.dispose();
-        _preloadInterstitial();
-      },
-      onAdFailedToShowFullScreenContent: (a, _) {
-        a.dispose();
-        _preloadInterstitial();
-      },
-    );
-    ad.show();
+  bool get readyForResume {
+    if(!canResume)return false;
+    _prime();
+    return pacing.canOpen(DateTime.now(),_ready[FullScreenKind.appOpen]?.$2);
   }
 
-  /// Shows a Rewarded Ad to unlock today's Yadaya. Persists unlock per `yyyy-MM-dd`.
+  Future<void> onResume() async {
+    if(readyForResume)await _present(FullScreenKind.appOpen);
+  }
+
+  Future<RewardedAdOutcome> reward() => _present(FullScreenKind.rewarded);
   Future<RewardedAdOutcome> showYadayaRewardedAd() async {
-    if (await isYadayaUnlockedToday()) {
-      return RewardedAdOutcome.unlocked;
+    if(await isYadayaUnlockedToday())return RewardedAdOutcome.unlocked;
+    final result=await reward();
+    if(result==RewardedAdOutcome.unlocked)await markYadayaUnlockedToday();
+    return result;
+  }
+
+  // Claim synchronously. A load callback can only fill a future placement.
+  Future<RewardedAdOutcome> _present(FullScreenKind kind) async {
+    if(!canResume)return RewardedAdOutcome.unavailable;
+    _prime();
+    final ad=_ready.remove(kind)?.$1;
+    if(ad==null)return RewardedAdOutcome.unavailable;
+    _busy=true;
+    final done=Completer<RewardedAdOutcome>();
+    bool earned=false;
+    void finish(bool failed){
+      if(done.isCompleted)return;
+      if(!failed)pacing.dismissed(DateTime.now());
+      done.complete(failed?RewardedAdOutcome.unavailable:earned?RewardedAdOutcome.unlocked:RewardedAdOutcome.dismissedBeforeReward);
+      ad.dispose();
+      _busy=false;
+      _prime();
     }
-
-    if (!AdConfig.isSupportedMobilePlatform || !_initialized || !_canRequestAds) {
-      return RewardedAdOutcome.unavailable;
-    }
-
-    var ad = _rewardedAd;
-    if (ad == null) {
-      // Attempt a quick on-demand load (up to 4s) before reporting unavailable.
-      final loadCompleter = Completer<RewardedAd?>();
-      RewardedAd.load(
-        adUnitId: AdConfig.rewardedUnitId,
-        request: const AdRequest(),
-        rewardedAdLoadCallback: RewardedAdLoadCallback(
-          onAdLoaded: (loaded) {
-            if (!loadCompleter.isCompleted) loadCompleter.complete(loaded);
-          },
-          onAdFailedToLoad: (_) {
-            if (!loadCompleter.isCompleted) loadCompleter.complete(null);
-          },
-        ),
-      );
-      ad = await loadCompleter.future.timeout(
-        const Duration(seconds: 4),
-        onTimeout: () => null,
-      );
-      if (ad == null) {
-        return RewardedAdOutcome.unavailable;
-      }
-    } else {
-      _rewardedAd = null;
-    }
-
-    final resultCompleter = Completer<RewardedAdOutcome>();
-    var earnedReward = false;
-
-    ad.fullScreenContentCallback = FullScreenContentCallback(
-      onAdDismissedFullScreenContent: (a) async {
-        a.dispose();
-        _preloadRewarded();
-        if (earnedReward) {
-          await markYadayaUnlockedToday();
-          if (!resultCompleter.isCompleted) {
-            resultCompleter.complete(RewardedAdOutcome.unlocked);
-          }
-        } else if (!resultCompleter.isCompleted) {
-          resultCompleter.complete(RewardedAdOutcome.dismissedBeforeReward);
-        }
-      },
-      onAdFailedToShowFullScreenContent: (a, _) {
-        a.dispose();
-        _preloadRewarded();
-        if (!resultCompleter.isCompleted) {
-          resultCompleter.complete(RewardedAdOutcome.unavailable);
-        }
-      },
+    FullScreenContentCallback<T> callbacks<T extends AdWithoutView>()=>FullScreenContentCallback<T>(
+      onAdShowedFullScreenContent:(_)=>pacing.shown(kind,DateTime.now()),
+      onAdDismissedFullScreenContent:(_)=>finish(false),
+      onAdFailedToShowFullScreenContent:(_,_)=>finish(true),
     );
+    try{
+      if(ad is InterstitialAd){
+        ad.fullScreenContentCallback=callbacks<InterstitialAd>();
+        await ad.show();
+      }else if(ad is AppOpenAd){
+        ad.fullScreenContentCallback=callbacks<AppOpenAd>();
+        await ad.show();
+      }else if(ad is RewardedAd){
+        ad.fullScreenContentCallback=callbacks<RewardedAd>();
+        await ad.show(onUserEarnedReward:(_,_)=>earned=true);
+      }else{finish(true);}
+    }catch(_){finish(true);}
+    return done.future;
+  }
 
-    await ad.show(
-      onUserEarnedReward: (_, _) {
-        earnedReward = true;
-      },
-    );
-
-    return resultCompleter.future;
+  void resetLocalState(){
+    pacing.resetSession();
+    final allowed=_canRequestAds;
+    _invalidate();
+    _canRequestAds=allowed;
+    _prime();
   }
 
   @override
-  void dispose() {
-    _interstitialAd?.dispose();
-    _rewardedAd?.dispose();
-    _interstitialAd = null;
-    _rewardedAd = null;
+  void dispose(){
+    _disposed=true;
+    _invalidate();
     super.dispose();
   }
 }

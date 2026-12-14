@@ -1,3 +1,4 @@
+import '../widgets/brand_emblem.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/earthquake_event.dart';
 import '../models/user_profile.dart';
@@ -77,13 +78,39 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
+  bool _background=false;
+  bool _resuming=false;
+
+  @override
+  void dispose(){
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) async {
+    final ads=widget.adService;
+    if(state==AppLifecycleState.paused){
+      _background=ads.canResume && !_resuming && ModalRoute.of(context)?.isCurrent==true;
+    }
+    if(state!=AppLifecycleState.resumed||!_background)return;
+    _background=false;
+    if(!ads.readyForResume || ModalRoute.of(context)?.isCurrent!=true)return;
+    setState(()=>_resuming=true);
+    try{
+      await WidgetsBinding.instance.endOfFrame;
+      if(mounted && WidgetsBinding.instance.lifecycleState==AppLifecycleState.resumed && ModalRoute.of(context)?.isCurrent==true)await ads.onResume();
+    }finally{if(mounted)setState(()=>_resuming=false);}
+  }
+
   int _tabIndex = 0;
   int _dreamFocusToken = 0;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.externalTabIndex != null) {
       _tabIndex = widget.externalTabIndex!;
     }
@@ -98,15 +125,13 @@ class _MainShellState extends State<MainShell> {
     }
   }
 
-  void _selectTab(int idx, {bool countForInterstitial = true}) {
+  void _selectTab(int idx) {
     if (idx == _tabIndex) return;
     setState(() => _tabIndex = idx);
     if (idx == 2) {
       widget.analytics.logHoroscopeViewed(widget.profile.sign.id);
     }
-    if (countForInterstitial) {
-      widget.adService.onTabSwitch();
-    }
+    widget.adService.completedAction();
   }
 
   void _openSettings() {
@@ -198,12 +223,13 @@ class _MainShellState extends State<MainShell> {
         externalSubTabToken: widget.externalHoroscopeSubTabToken,
       ),
       DreamsScreen(
+        ads: widget.adService,
         dreamService: widget.dreamService,
         focusRequestToken: _dreamFocusToken,
       ),
     ];
 
-    return Scaffold(
+    return Stack(children:[Scaffold(
       body: SafeArea(
         child: IndexedStack(
           index: _tabIndex,
@@ -216,7 +242,7 @@ class _MainShellState extends State<MainShell> {
           ListenableBuilder(
             listenable: widget.adService,
             builder: (context, _) => AdaptiveBannerAdWidget(
-              enabled: widget.adsReady && widget.adService.canRequestAds,
+              enabled: !_resuming && widget.adService.isInitialized && widget.adService.canRequestAds,
             ),
           ),
           Container(
@@ -266,6 +292,6 @@ class _MainShellState extends State<MainShell> {
           ),
         ],
       ),
-    );
+    ),if(_resuming)const Positioned.fill(child:ColoredBox(color:ShweYatColors.tealDeep,child:Center(child:BrandEmblem(142))))]);
   }
 }

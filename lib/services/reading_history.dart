@@ -1,3 +1,4 @@
+import '../core/baydin/destiny.dart';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/user_profile.dart';
@@ -8,6 +9,8 @@ class ReadingProfile {
   final String name;
   final DateTime birthDate;
   final bool afternoon;
+
+  Destiny get destiny => Destiny(birthDate, sign);
 
   MyanmarSign get sign => MyanmarSign.fromBirthDate(
         birthDate,

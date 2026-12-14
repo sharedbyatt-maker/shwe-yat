@@ -1,3 +1,4 @@
+import '../services/ad_service.dart';
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../core/myanmar_calendar/myanmar_date.dart';
@@ -13,10 +14,12 @@ class DreamsScreen extends StatefulWidget {
   const DreamsScreen({
     super.key,
     required this.dreamService,
+    this.ads,
     required this.focusRequestToken,
   });
 
   final DreamService dreamService;
+  final AdService? ads;
 
   /// Incremented by `MainShell` when the user taps Home's Quick Dream Search bar.
   final int focusRequestToken;
@@ -29,6 +32,21 @@ class _DreamsScreenState extends State<DreamsScreen> {
   final TextEditingController _controller = TextEditingController();
   final FocusNode _searchFocusNode = FocusNode();
   Timer? _searchDebounce;
+  bool _opening=false;
+  Future<void> _open(String title,String meaning) async {
+    if(_opening)return;
+    _opening=true;
+    try{
+      await widget.ads?.beforeDream();
+      if(!mounted)return;
+      widget.ads?.completedAction();
+      await showModalBottomSheet<void>(context:context,useSafeArea:true,showDragHandle:true,builder:(context)=>SingleChildScrollView(padding:const EdgeInsets.all(24),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(title,style:Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height:16),Text(meaning,style:Theme.of(context).textTheme.bodyLarge),
+        const SizedBox(height:20),Text(widget.dreamService.disclaimer,style:Theme.of(context).textTheme.bodySmall)
+      ])));
+    }finally{_opening=false;}
+  }
 
   String _query = '';
   String? _selectedCategory;
@@ -460,7 +478,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: Card(
-                        child: Padding(
+                        child: InkWell(onTap:()=>_open(d.title,d.meaning),child: Padding(
                           padding: const EdgeInsets.fromLTRB(14, 12, 8, 14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,7 +550,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
                               ),
                             ],
                           ),
-                        ),
+                        )),
                       ),
                     );
                   },

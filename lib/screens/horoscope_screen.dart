@@ -395,6 +395,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                 profile: readingProfile,
               ),
             HoroscopeSubTab.compatibility => CompatibilityView(
+                ads: widget.adService,
                 key: ValueKey(person),
                 profile: readingProfile,
                 analytics: widget.analytics,
