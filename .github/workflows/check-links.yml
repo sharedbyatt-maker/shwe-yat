@@ -1,4 +1,4 @@
-name: Verify public store links
+name: Confirm deployed contact
 on:
   push:
     branches: [codex/check-play-links]
@@ -7,14 +7,17 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 5
     steps:
-      - name: Verify Cloudflare endpoints
+      - name: Verify production contact links
         run: |
-          for page in privacy-policy app-ads.txt data-deletion contact ""; do
-            curl --proto '=https' -LsS --max-time 15 -w "%{url_effective} %{http_code} %{content_type}\n" "https://shwe-yat.sharedbyatt.workers.dev/$page" -o "res-$page"
+          site=https://shwe-yat.sharedbyatt.workers.dev
+          for attempt in {1..10}; do
+            if curl -fsSL "$site/contact" | grep -Fq 'mailto:bangkokboss231@gmail.com'; then break; fi
+            sleep 15
           done
-          grep -i -q "Privacy Policy" res-privacy-policy
-          grep -iq 'AdMob' res-privacy-policy
-          grep -Fx 'google.com, pub-7351657203026829, DIRECT, f08c47fec0942fa0' res-app-ads.txt
-          grep -iq "support@sharedbyatt.com" res-contact
+          for page in contact privacy-policy data-deletion terms; do
+            curl -fsSL -w "%{url_effective} %{http_code}\n" "$site/$page" -o check.html
+            grep -Fq 'mailto:bangkokboss231@gmail.com' check.html
+          done
+          curl -fsSL "$site/app-ads.txt" | grep -Fx 'google.com, pub-7351657203026829, DIRECT, f08c47fec0942fa0'

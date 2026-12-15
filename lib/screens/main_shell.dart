@@ -245,21 +245,32 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
       children: [
         Scaffold(
           body: SafeArea(
-            child: IndexedStack(index: _tabIndex, children: screens),
+            child: Column(
+              children: [
+                if (MediaQuery.sizeOf(context).height >= 540)
+                  Offstage(
+                    offstage: MediaQuery.viewInsetsOf(context).bottom > 0,
+                    child: ListenableBuilder(
+                      listenable: widget.adService,
+                      builder: (context, _) => AdaptiveBannerAdWidget(
+                        key: ValueKey(widget.adService.consentGeneration),
+                        enabled:
+                            !_resuming &&
+                            widget.adService.isInitialized &&
+                            widget.adService.canRequestAds,
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  key: const ValueKey('main-tabs'),
+                  child: IndexedStack(index: _tabIndex, children: screens),
+                ),
+              ],
+            ),
           ),
           bottomNavigationBar: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              ListenableBuilder(
-                listenable: widget.adService,
-                builder: (context, _) => AdaptiveBannerAdWidget(
-                  key: ValueKey(widget.adService.consentGeneration),
-                  enabled:
-                      !_resuming &&
-                      widget.adService.isInitialized &&
-                      widget.adService.canRequestAds,
-                ),
-              ),
               Container(
                 decoration: BoxDecoration(
                   color: isDark
