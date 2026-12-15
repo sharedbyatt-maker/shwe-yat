@@ -40,7 +40,9 @@ Future<void> transferReminders(
     }
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !context.mounted) return;
-    if ((await picked.single.length() ?? 0) > 3000000) throw const FormatException();
+    if ((await picked.single.length() ?? 0) > 3000000) {
+      throw const FormatException();
+    }
     final data = utf8.decode(await picked.single.readAsBytes());
     if (!context.mounted) return;
     final count = ReminderStore.decode(data).length;
@@ -84,6 +86,7 @@ class ReminderLink extends StatelessWidget {
     final store = ReminderScope.of(context);
     if (store == null) return const SizedBox.shrink();
     return Card(
+      margin:const EdgeInsets.only(bottom:12),
       child: ListTile(
         leading: const Icon(Icons.notifications_none),
         title: Text(
@@ -149,6 +152,7 @@ class ReminderScreen extends StatelessWidget {
             if (rows.isEmpty) const Text('သတိပေးချက် မရှိသေးပါ။'),
             for (final (r, next) in rows)
               Card(
+                margin:const EdgeInsets.only(bottom:12),
                 child: ListTile(
                   isThreeLine: true,
                   title: Text(r.title),

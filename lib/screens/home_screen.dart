@@ -128,7 +128,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     Text(
                       active?.name ?? 'ကိုယ်တိုင်',
-                      maxLines:2,overflow:TextOverflow.ellipsis,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -204,13 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 colors: [ShweYatColors.tealDeep, ShweYatColors.tealDark],
               ),
               borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: ShweYatColors.tealDark.withValues(alpha: 0.22),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+              border: Border.all(color:Colors.white.withValues(alpha:0.12)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,7 +233,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               fontSize: 20,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
-                              height: 1.35,
+                              height: 1.5,
                             ),
                           ),
                           const SizedBox(height: 4),
@@ -669,11 +664,12 @@ class _WeatherStripCard extends StatelessWidget {
                     if (weather != null) ...[
                       Text(
                         weather!.todayForecast(DateTime.now())?.rainy == true
-                            ? '${info!.labelMm} • ယနေ့ မိုးရွာနိုင်ပါတယ်'
+                            ? 'ယနေ့ မိုးရွာနိုင်ပါတယ်'
                             : weather!.precipitationMm > 0
                             ? '${info!.labelMm} • မိုးရေချိန် ${weather!.precipitationMm.toStringAsFixed(1)} mm'
                             : info!.labelMm,
                         style: theme.textTheme.bodySmall,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                       if (isOfflineFallback)

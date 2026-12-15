@@ -1,4 +1,9 @@
+import 'package:shwe_yat/services/holiday_service.dart';
 import 'dart:io';
+import 'package:flutter/services.dart' show FontLoader,rootBundle;
+import 'package:shwe_yat/screens/settings_screen.dart';
+import 'package:shwe_yat/screens/diagnostics_screen.dart';
+import 'package:shwe_yat/services/reading_history.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +29,10 @@ class _Ads extends AdService {
 }
 
 void main() {
+ TestWidgetsFlutterBinding.ensureInitialized();
+ setUpAll(()async{
+ await (FontLoader('Noto Sans Myanmar')..addFont(rootBundle.load('assets/fonts/NotoSansMyanmar-Regular.ttf'))..addFont(rootBundle.load('assets/fonts/NotoSansMyanmar-Bold.ttf'))).load();
+ });
   for (final dark in [false, true]) {
     final profile = UserProfile(
       onboardingCompleted: true,
@@ -43,13 +52,15 @@ void main() {
         rawJsonOverride: File('assets/data/horoscope_templates.json')
             .readAsStringSync(),
       );
+      final holidays=HolidayService();
+      await t.runAsync(holidays.load);
       final dreams = DreamService();
       await dreams.load(
         rawJsonOverride: File('assets/data/dreams.json').readAsStringSync(),
       );
       await t.pumpWidget(
         ShweYatApp(
-          initialProfile: profile,
+          initialProfile: profile,holidayService:holidays,
           enableNetworkOnBoot: false,
           dreamService: dreams,
           horoscopeService: service,
@@ -64,6 +75,27 @@ void main() {
       }
 
       await settle();
+      await t.tap(find.byTooltip('ဆက်တင်များ'));
+      await settle();
+      expect(find.byType(SettingsScreen),findsOneWidget);
+      await t.scrollUntilVisible(find.text('Diagnostics'),220,scrollable:find.byType(Scrollable).first);
+      await settle();
+      await t.ensureVisible(find.text('Diagnostics'));await settle();await t.tap(find.text('Diagnostics'));
+      await settle();
+      expect(find.byType(DiagnosticsScreen),findsOneWidget);
+      await t.pageBack();
+      await settle();
+      await t.pageBack();
+      await settle();
+      final mother=ReadingProfile('အမေ',DateTime(1970,1,1));
+      await service.history.add(mother);
+      await t.tap(find.text('ဟောစာတမ်း').last);
+      await settle();
+      await t.tap(find.text('အမေ').first);
+      await settle();
+      await t.tap(find.text('ယနေ့').last);
+      await settle();
+      expect(find.text('အမေ'),findsOneWidget);
       final badge = find.text('ယနေ့ သတိပေးချက်များ');
       await t.ensureVisible(badge);
       await settle();
@@ -73,7 +105,7 @@ void main() {
       await t.tap(find.textContaining('အတွက် ထည့်မယ်'));
       await settle();
       await t.enterText(find.byType(TextField), 'private');
-      await t.tap(find.text('သိမ်းမယ်'));
+      await t.ensureVisible(find.text('သိမ်းမယ်'));await settle();await t.tap(find.text('သိမ်းမယ်'));
       await settle();
       expect(find.text('private'), findsOneWidget);
       await t.pageBack();
@@ -137,11 +169,16 @@ void main() {
       );
       final button = find.textContaining('ကြော်ငြာကြည့်ပြီး');
       await t.scrollUntilVisible(button, 250);
+      await t.ensureVisible(button);
+      await t.pumpAndSettle();
       await t.tap(button);
       await t.pumpAndSettle();
+      expect(find.byType(SnackBar),findsOneWidget);
       expect(prefs.containsKey('annual_a'), isFalse);
       ads.outcome = RewardedAdOutcome.unlocked;
       await t.pump(const Duration(seconds: 5));
+      await t.pumpAndSettle();
+      await t.ensureVisible(button);
       await t.pumpAndSettle();
       await t.tap(button);
       await t.pumpAndSettle();

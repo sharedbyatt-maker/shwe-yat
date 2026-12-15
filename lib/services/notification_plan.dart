@@ -25,8 +25,9 @@ List<Alert> planAlerts(
         final day = civil(next, -item.lead);
         final at = DateTime(day.year, day.month, day.day, 8);
         if (at.isAfter(now)) (personal[at] ??= []).add(item.lead);
-        if (daysUntil(day, now) >= horizon || item.repeat == RepeatRule.once)
+        if (daysUntil(day, now) >= horizon || item.repeat == RepeatRule.once) {
           break;
+        }
         next = item.next(civil(next, 1));
       }
     }
@@ -72,9 +73,15 @@ List<Alert> planAlerts(
     if (messages.isEmpty) continue;
     // A weather refresh must not cause a second non-personal alert
     // for an evening event already included earlier in the day.
-    final hour = birthdayToday ? 9 : eve ? 18 : weekly ? 19 : 9;
+    final hour = birthdayToday
+        ? 9
+        : eve
+        ? 18
+        : weekly
+        ? 19
+        : 9;
     final at = DateTime(day.year, day.month, day.day, hour);
-    if (at.isAfter(now))
+    if (at.isAfter(now)) {
       result.add((
         at: at,
         message: messages.join(' '),
@@ -85,6 +92,7 @@ List<Alert> planAlerts(
             : 'home',
         personal: false,
       ));
+    }
   }
   return result..sort((a, b) => a.at.compareTo(b.at));
 }

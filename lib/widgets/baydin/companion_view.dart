@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -31,34 +32,43 @@ class CompanionView extends StatefulWidget {
   State<CompanionView> createState() => _CompanionViewState();
 }
 
-class _CompanionViewState extends State<CompanionView> with WidgetsBindingObserver {
- Timer? _rollover;
- @override
- void initState(){
- super.initState();
- WidgetsBinding.instance.addObserver(this);
- _resetTimer();
- }
- void _resetTimer(){
- _rollover?.cancel();
- final now=DateTime.now();
- _rollover=Timer(DateTime(now.year,now.month,now.day+1).difference(now),_refresh);
- }
- void _refresh(){
- if(!mounted)return;
- setState((){});
- _resetTimer();
- }
- @override
- void didChangeAppLifecycleState(AppLifecycleState state){
- if(state==AppLifecycleState.resumed)_refresh();
- }
- @override
- void dispose(){
- _rollover?.cancel();
- WidgetsBinding.instance.removeObserver(this);
- super.dispose();
- }
+class _CompanionViewState extends State<CompanionView>
+    with WidgetsBindingObserver {
+  Timer? _rollover;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _resetTimer();
+  }
+
+  void _resetTimer() {
+    _rollover?.cancel();
+    final now = DateTime.now();
+    _rollover = Timer(
+      DateTime(now.year, now.month, now.day + 1).difference(now),
+      _refresh,
+    );
+  }
+
+  void _refresh() {
+    if (!mounted) return;
+    setState(() {});
+    _resetTimer();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  @override
+  void dispose() {
+    _rollover?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   Occasion event = Occasion.wedding;
   int offset = 0;
   bool busy = false;
@@ -67,12 +77,23 @@ class _CompanionViewState extends State<CompanionView> with WidgetsBindingObserv
     setState(() => busy = true);
     try {
       if (await unlock(context, widget.ads)) {
-        final stored=await widget.prefs.setString(key,widget.yearly? DateTime.now().toIso8601String().split('T').first:value);
- if(!stored)throw StateError('storage');
+        final stored = await widget.prefs.setString(
+          key,
+          widget.yearly
+              ? DateTime.now().toIso8601String().split('T').first
+              : value,
+        );
+        if (!stored) throw StateError('storage');
       }
-    }catch(_){
- if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('သိမ်းမရသေးပါ။ နောက်မှ ထပ်စမ်းကြည့်ပါ။')));
- } finally {
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('သိမ်းမရသေးပါ။ နောက်မှ ထပ်စမ်းကြည့်ပါ။'),
+          ),
+        );
+      }
+    } finally {
       if (mounted) setState(() => busy = false);
     }
   }
@@ -94,7 +115,7 @@ class _CompanionViewState extends State<CompanionView> with WidgetsBindingObserv
         ? <DayChoice>[]
         : auspiciousDays(widget.sign, event, month, now);
     final readings = outlook(widget.sign, now.year);
-    final best=readings.reduce((a,b)=>a.score>=b.score?a:b);
+    final best = readings.reduce((a, b) => a.score >= b.score ? a : b);
     final theme = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
@@ -134,6 +155,7 @@ class _CompanionViewState extends State<CompanionView> with WidgetsBindingObserv
                 ),
               for (final day in dates.take(open ? dates.length : 3))
                 Card(
+                  margin:const EdgeInsets.only(bottom:12),
                   child: ListTile(
                     contentPadding: const EdgeInsets.all(16),
                     title: Text(_label(day.date)),
@@ -158,12 +180,19 @@ class _CompanionViewState extends State<CompanionView> with WidgetsBindingObserv
                 ],
               ),
               const SizedBox(height: 12),
-              if(open)Padding(padding:const EdgeInsets.only(bottom:12),child:Text('တစ်နှစ်တာ အနှစ်ချုပ် • ${MyanmarCalendarEngine.gregorianMonthNameMm(best.month)}လမှာ အမှတ်အမြင့်ဆုံးပါ။ ${best.focus} ဖြစ်လို့ ဒီလအတွက် ရည်ရွယ်ချက်လေးတစ်ခု ကြိုရွေးထားပါ။')),
+              if (open)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'တစ်နှစ်တာ အနှစ်ချုပ် • ${MyanmarCalendarEngine.gregorianMonthNameMm(best.month)}လမှာ အမှတ်အမြင့်ဆုံးပါ။ ${best.focus} ဖြစ်လို့ ဒီလအတွက် ရည်ရွယ်ချက်လေးတစ်ခု ကြိုရွေးထားပါ။',
+                  ),
+                ),
               for (final m in [
                 readings[now.month - 1],
                 if (open) ...readings.where((m) => m.month != now.month),
               ])
                 Card(
+                  margin:const EdgeInsets.only(bottom:12),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(

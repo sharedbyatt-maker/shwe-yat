@@ -66,7 +66,7 @@ class _CompatibilityViewState extends State<CompatibilityView> {
         // Two-Sign Picker Card
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -343,7 +343,7 @@ class _CompatDetailCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -368,7 +368,8 @@ class _CompatDetailCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing:8,runSpacing:8,alignment:WrapAlignment.spaceBetween,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -392,8 +393,7 @@ class _CompatDetailCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Spacer(),
-                Row(
+                Row(mainAxisSize: MainAxisSize.min,
                   children: List<Widget>.generate(5, (i) {
                     return Icon(
                       Icons.star_rounded,

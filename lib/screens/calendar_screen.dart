@@ -196,8 +196,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
             crossAxisAlignment: WrapCrossAlignment.center,
             alignment: WrapAlignment.spaceBetween,
             children: [
-              const Row(
-                mainAxisSize: MainAxisSize.min,
+              const Wrap(
+                runSpacing:8,
                 children: [
                   _LegendDot(color: ShweYatColors.goldMuted, label: 'ဥပုသ်'),
                   SizedBox(width: 10),

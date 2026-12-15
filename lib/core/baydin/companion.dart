@@ -62,7 +62,10 @@ List<DayChoice> auspiciousDays(
       ),
       Occasion.home => (weekend ? 3 : 0, 'မိသားစု စုံနိုင်သည့် ပိတ်ရက်'),
       Occasion.travel => (!weekend ? 2 : 0, 'ပိတ်ရက်လူစည်ချိန်ကို ရှောင်နိုင်'),
-      Occasion.car => (!weekend ? 2 : 0, 'စာရွက်စာတမ်း စစ်ဆေးရန် ရုံးဖွင့်ချိန်ကို ကြိုမေးထားနိုင်'),
+      Occasion.car => (
+        !weekend ? 2 : 0,
+        'စာရွက်စာတမ်း စစ်ဆေးရန် ရုံးဖွင့်ချိန်ကို ကြိုမေးထားနိုင်',
+      ),
       Occasion.job => (date.weekday == 1 ? 4 : 0, 'အပတ်အစတွင် စတင်နိုင်'),
       Occasion.business => (
         friend ? 5 : 0,

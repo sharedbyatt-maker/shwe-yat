@@ -310,6 +310,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
   void didUpdateWidget(covariant HoroscopeScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.active && !oldWidget.active) {
+      _viewedSign = _selected?.sign ?? widget.profile.sign;
       _visit();
       _loadDailyUnlockState();
     }
@@ -657,13 +658,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
               colors: [ShweYatColors.tealDeep, ShweYatColors.tealDark],
             ),
             borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: ShweYatColors.tealDark.withValues(alpha: 0.2),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            border: Border.all(color:Colors.white.withValues(alpha:0.12)),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

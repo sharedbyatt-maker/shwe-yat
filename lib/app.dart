@@ -90,7 +90,9 @@ class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && mounted && _ready) {
       setState(() {});
       _schedule();
-      if(_analytics is LocalAnalyticsService){_analytics.visit(DateTime.now());}
+      if (_analytics is LocalAnalyticsService) {
+        _analytics.visit(DateTime.now());
+      }
       _analytics.logEvent('session');
     }
   }
@@ -134,8 +136,7 @@ class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _reminders.addListener(_schedule);
     _analytics.logEvent('app_open');
-    if (_analytics is LocalAnalyticsService)
-      _analytics.visit(DateTime.now());
+    if (_analytics is LocalAnalyticsService) _analytics.visit(DateTime.now());
     _analytics.logEvent('session');
     _bootstrap();
   }

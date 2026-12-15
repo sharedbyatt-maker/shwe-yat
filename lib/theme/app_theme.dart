@@ -50,13 +50,18 @@ class ShweYatColors {
 class ShweYatTheme {
   const ShweYatTheme._();
 
-  static TextTheme _buildTextTheme(TextTheme base, Color primary, Color secondary) {
-    const fallback = <String>[
-      'Inter',
-      'sans-serif',
-    ];
+  static TextTheme _buildTextTheme(
+    TextTheme base,
+    Color primary,
+    Color secondary,
+  ) {
+    const fallback = <String>['Inter', 'sans-serif'];
 
-    TextStyle? applyStyle(TextStyle? style, {required Color color, double height = 1.55}) {
+    TextStyle? applyStyle(
+      TextStyle? style, {
+      required Color color,
+      double height = 1.55,
+    }) {
       if (style == null) return null;
       return style.copyWith(
         fontFamily: 'Noto Sans Myanmar',
@@ -67,7 +72,11 @@ class ShweYatTheme {
     }
 
     return base.copyWith(
-      headlineSmall: applyStyle(base.headlineSmall, color: primary, height: 1.45),
+      headlineSmall: applyStyle(
+        base.headlineSmall,
+        color: primary,
+        height: 1.45,
+      ),
       titleLarge: applyStyle(base.titleLarge, color: primary, height: 1.45),
       titleMedium: applyStyle(base.titleMedium, color: primary, height: 1.45),
       titleSmall: applyStyle(base.titleSmall, color: primary, height: 1.45),
@@ -118,7 +127,9 @@ class ShweYatTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: ShweYatColors.textPrimaryLight.withValues(alpha:0.10)),
+          side: BorderSide(
+            color: ShweYatColors.textPrimaryLight.withValues(alpha: 0.10),
+          ),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -126,7 +137,9 @@ class ShweYatTheme {
         style: FilledButton.styleFrom(
           backgroundColor: ShweYatColors.tealDeep,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         ),
       ),
@@ -143,7 +156,10 @@ class ShweYatTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: ShweYatColors.tealDeep, width: 1.5),
+          borderSide: const BorderSide(
+            color: ShweYatColors.tealDeep,
+            width: 1.5,
+          ),
         ),
       ),
     );
@@ -190,7 +206,9 @@ class ShweYatTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: BorderSide(color: ShweYatColors.textPrimaryDark.withValues(alpha:0.10)),
+          side: BorderSide(
+            color: ShweYatColors.textPrimaryDark.withValues(alpha: 0.10),
+          ),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -198,7 +216,9 @@ class ShweYatTheme {
         style: FilledButton.styleFrom(
           backgroundColor: ShweYatColors.tealDeep,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
         ),
       ),
@@ -215,7 +235,10 @@ class ShweYatTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: ShweYatColors.goldMuted, width: 1.5),
+          borderSide: const BorderSide(
+            color: ShweYatColors.goldMuted,
+            width: 1.5,
+          ),
         ),
       ),
     );
