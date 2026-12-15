@@ -1,0 +1,20 @@
+name: Verify public store links
+on:
+  push:
+    branches: [codex/check-play-links]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Verify Cloudflare endpoints
+        run: |
+          for page in privacy-policy app-ads.txt data-deletion contact ""; do
+            curl --proto '=https' -LsS --max-time 15 -w "%{url_effective} %{http_code} %{content_type}\n" "https://shwe-yat.sharedbyatt.workers.dev/$page" -o "res-$page"
+          done
+          grep -i -q "Privacy Policy" res-privacy-policy
+          grep -iq 'AdMob' res-privacy-policy
+          grep -Fx 'google.com, pub-7351657203026829, DIRECT, f08c47fec0942fa0' res-app-ads.txt
+          grep -iq "support@sharedbyatt.com" res-contact
