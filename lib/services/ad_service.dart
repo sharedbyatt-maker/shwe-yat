@@ -1,4 +1,5 @@
 import 'analytics_service.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -230,21 +231,24 @@ class AdService extends ChangeNotifier {
     if (readyForResume) await _present(FullScreenKind.appOpen);
   }
 
-  Future<RewardedAdOutcome> reward()async{
- final generation=_generation;
- final consent=canRequestAds;
- final metrics=LocalAnalyticsService();
- if(consent)unawaited(metrics.logEvent('reward_requested'));
- final outcome=await _present(FullScreenKind.rewarded);
- if(consent&&canRequestAds&&generation==_generation){
- unawaited(metrics.logEvent(switch(outcome){
- RewardedAdOutcome.unlocked=>'reward_completed',
- RewardedAdOutcome.unavailable=>'reward_unavailable',
- RewardedAdOutcome.dismissedBeforeReward=>'reward_dismissed',
- }));
- }
- return outcome;
- }
+  Future<RewardedAdOutcome> reward() async {
+    final generation = _generation;
+    final consent = canRequestAds;
+    final metrics = LocalAnalyticsService();
+    if (consent) unawaited(metrics.logEvent('reward_requested'));
+    final outcome = await _present(FullScreenKind.rewarded);
+    if (consent && canRequestAds && generation == _generation) {
+      unawaited(
+        metrics.logEvent(switch (outcome) {
+          RewardedAdOutcome.unlocked => 'reward_completed',
+          RewardedAdOutcome.unavailable => 'reward_unavailable',
+          RewardedAdOutcome.dismissedBeforeReward => 'reward_dismissed',
+        }),
+      );
+    }
+    return outcome;
+  }
+
   Future<RewardedAdOutcome> showYadayaRewardedAd() async {
     if (await isYadayaUnlockedToday()) return RewardedAdOutcome.unlocked;
     final result = await reward();

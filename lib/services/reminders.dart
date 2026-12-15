@@ -99,8 +99,9 @@ class Reminder {
         r.title.runes.length > 240 ||
         r.category < 0 ||
         r.category >= categories.length ||
-        !leads.contains(r.lead))
+        !leads.contains(r.lead)) {
       throw const FormatException();
+    }
     return r;
   }
 }
@@ -119,13 +120,15 @@ class ReminderStore extends ChangeNotifier {
     if (text.length > 1000000) throw const FormatException();
     final data = jsonDecode(text) as Map<String, dynamic>;
     final raw = data['items'] as List;
-    if (data['shweYatReminders'] != 1 || raw.length > 500)
+    if (data['shweYatReminders'] != 1 || raw.length > 500) {
       throw const FormatException();
+    }
     final rows = [
       for (final item in raw) Reminder.parse(item as Map<String, dynamic>),
     ];
-    if (rows.map((r) => r.id).toSet().length != rows.length)
+    if (rows.map((r) => r.id).toSet().length != rows.length) {
       throw const FormatException();
+    }
     return rows;
   }
 
@@ -137,8 +140,9 @@ class ReminderStore extends ChangeNotifier {
   Future<void> _save(List<Reminder> rows) async {
     final data = _encode(rows);
     final validated = decode(data);
-    if (!await (await SharedPreferences.getInstance()).setString(key, data))
+    if (!await (await SharedPreferences.getInstance()).setString(key, data)) {
       throw StateError('storage');
+    }
     _items = validated;
     notifyListeners();
   }

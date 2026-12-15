@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/user_profile.dart';
 import '../models/weather_data.dart';
 
@@ -99,13 +101,15 @@ class WeatherService {
     );
 
     try {
-      final response = await _client.get(
-        uri,
-        headers: const <String, String>{
-          'User-Agent': userAgent,
-          'Accept': 'application/json',
-        },
-      ).timeout(const Duration(seconds: 10));
+      final response = await _client
+          .get(
+            uri,
+            headers: const <String, String>{
+              'User-Agent': userAgent,
+              'Accept': 'application/json',
+            },
+          )
+          .timeout(const Duration(seconds: 10));
 
       if (response.statusCode != 200) {
         throw Exception('MET Norway HTTP ${response.statusCode}');
@@ -162,8 +166,9 @@ class WeatherService {
     for (var i = 0; i < timeseries.length; i++) {
       final item = timeseries[i] as Map<String, dynamic>;
       final timeStr = item['time']?.toString();
-      final utcTime =
-          timeStr != null ? DateTime.tryParse(timeStr)?.toUtc() : null;
+      final utcTime = timeStr != null
+          ? DateTime.tryParse(timeStr)?.toUtc()
+          : null;
       if (utcTime == null) continue;
       final cityLocal = utcTime.add(cityOffset);
 
@@ -179,7 +184,8 @@ class WeatherService {
       final next6h = data['next_6_hours'] as Map<String, dynamic>?;
       final next12h = data['next_12_hours'] as Map<String, dynamic>?;
 
-      final symbol = (next1h?['summary'] as Map<String, dynamic>?)?['symbol_code']
+      final symbol =
+          (next1h?['summary'] as Map<String, dynamic>?)?['symbol_code']
               ?.toString() ??
           (next6h?['summary'] as Map<String, dynamic>?)?['symbol_code']
               ?.toString() ??
@@ -187,14 +193,15 @@ class WeatherService {
               ?.toString();
 
       final precipAmount =
-          ((next1h?['details'] as Map<String, dynamic>?)?['precipitation_amount']
-                      as num?)
-                  ?.toDouble() ??
-              ((next6h?['details']
-                          as Map<String, dynamic>?)?['precipitation_amount']
-                      as num?)
-                  ?.toDouble() ??
-              0.0;
+          ((next1h?['details']
+                      as Map<String, dynamic>?)?['precipitation_amount']
+                  as num?)
+              ?.toDouble() ??
+          ((next6h?['details']
+                      as Map<String, dynamic>?)?['precipitation_amount']
+                  as num?)
+              ?.toDouble() ??
+          0.0;
 
       final wmoCode = WmoWeatherInfo.wmoCodeFromMetNorwaySymbol(symbol);
 
@@ -213,9 +220,17 @@ class WeatherService {
         ),
       );
       bucket.addTemp(temp);
-      final chance=(next1h?['details'] as Map?)?['probability_of_precipitation']??(next6h?['details'] as Map?)?['probability_of_precipitation'];
-      if(chance is num && chance>=0 && chance<=100 && chance>(bucket.chance??-1) && (wmoCode<71||wmoCode>77) && wmoCode!=85&&wmoCode!=86){
-       bucket.chance=chance.toDouble();
+      final chance =
+          (next1h?['details'] as Map?)?['probability_of_precipitation'] ??
+          (next6h?['details'] as Map?)?['probability_of_precipitation'];
+      if (chance is num &&
+          chance >= 0 &&
+          chance <= 100 &&
+          chance > (bucket.chance ?? -1) &&
+          (wmoCode < 71 || wmoCode > 77) &&
+          wmoCode != 85 &&
+          wmoCode != 86) {
+        bucket.chance = chance.toDouble();
       }
       bucket.addWeather(wmoCode, precipAmount, hour: cityLocal.hour);
     }
@@ -232,7 +247,8 @@ class WeatherService {
         weatherCode: b.representativeCode,
         tempMax: b.maxTemp ?? temperature,
         tempMin: b.minTemp ?? temperature,
-        rainChance:b.chance,precipitationMm: b.maxPrecipMm,
+        rainChance: b.chance,
+        precipitationMm: b.maxPrecipMm,
       );
     }).toList();
 

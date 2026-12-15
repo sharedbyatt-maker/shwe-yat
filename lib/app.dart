@@ -1,7 +1,9 @@
 import 'screens/reminder_screen.dart';
 import 'services/reminders.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'models/earthquake_event.dart';
 import 'models/user_profile.dart';
 import 'models/weather_data.dart';
@@ -74,22 +76,23 @@ class ShweYatApp extends StatefulWidget {
 }
 
 class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
- final _reminders=ReminderStore();
- void _schedule(){
- final profile=_profile;
- if(profile==null||!profile.onboardingCompleted)return;
- _notifications.reminders=_reminders.items;
- _notifications.forecast=_weather;
- _notifications.syncSchedules(profile);
- }
- @override
- void didChangeAppLifecycleState(AppLifecycleState state){
- if(state==AppLifecycleState.resumed&&mounted&&_ready){
- setState((){});
- _schedule();
- _analytics.logEvent('session');
- }
- }
+  final _reminders = ReminderStore();
+  void _schedule() {
+    final profile = _profile;
+    if (profile == null || !profile.onboardingCompleted) return;
+    _notifications.reminders = _reminders.items;
+    _notifications.forecast = _weather;
+    _notifications.syncSchedules(profile);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted && _ready) {
+      setState(() {});
+      _schedule();
+      _analytics.logEvent('session');
+    }
+  }
 
   final PreferencesService _prefs = PreferencesService();
   late final AnalyticsService _analytics;
@@ -130,7 +133,8 @@ class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _reminders.addListener(_schedule);
     _analytics.logEvent('app_open');
-    if(_analytics is LocalAnalyticsService) (_analytics as LocalAnalyticsService).visit(DateTime.now());
+    if (_analytics is LocalAnalyticsService)
+      _analytics.visit(DateTime.now());
     _analytics.logEvent('session');
     _bootstrap();
   }
@@ -148,7 +152,9 @@ class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
   void _routeNotificationPayload(String payload) {
     int? targetTab;
     HoroscopeSubTab? targetSubTab;
-    if(payload=='home'){targetTab=0;}else if (payload == NotificationService.payloadHoroscope) {
+    if (payload == 'home') {
+      targetTab = 0;
+    } else if (payload == NotificationService.payloadHoroscope) {
       targetTab = 2;
       targetSubTab = HoroscopeSubTab.today;
     } else if (payload == NotificationService.payloadWeeklyHoroscope) {
@@ -184,7 +190,7 @@ class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
 
     // Wrap each asset loader individually so one bad JSON never freezes startup.
     await Future.wait<void>([
-      _reminders.load().catchError((_){ }),
+      _reminders.load().catchError((_) {}),
       _holidayService.load().catchError((_) {}),
       _horoscopeService.history.load().catchError((_) {}),
       _horoscopeService.load().catchError((_) {}),
@@ -281,9 +287,13 @@ class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
       await _notifications.requestPermissions();
     }
 
-    final notificationPrefsChanged = justFinishedOnboarding || cityChanged ||
- previous?.birthdayGreeting!=updated.birthdayGreeting||previous?.birthDate!=updated.birthDate||
- previous?.personalReminders!=updated.personalReminders||previous?.rainAlert!=updated.rainAlert||
+    final notificationPrefsChanged =
+        justFinishedOnboarding ||
+        cityChanged ||
+        previous?.birthdayGreeting != updated.birthdayGreeting ||
+        previous?.birthDate != updated.birthDate ||
+        previous?.personalReminders != updated.personalReminders ||
+        previous?.rainAlert != updated.rainAlert ||
         previous?.dailyHoroscopeReminder != updated.dailyHoroscopeReminder ||
         previous?.morningReminderHour != updated.morningReminderHour ||
         previous?.morningReminderMinute != updated.morningReminderMinute ||
@@ -318,8 +328,8 @@ class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
     _reminders.removeListener(_schedule);
     _reminders.reset();
     _reminders.addListener(_schedule);
-    _notifications.reminders=const [];
-    _notifications.forecast=null;
+    _notifications.reminders = const [];
+    _notifications.forecast = null;
     _horoscopeService.history.resetInMemory();
     _adService.resetLocalState();
     _dreamService.resetInMemoryState();
@@ -331,11 +341,13 @@ class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
       showLocalHolidays: true,
     );
     // Cancel old alarms without saving the temporary disabled preferences.
-    await _notifications.syncSchedules(resetProfile.copyWith(
-      dailyHoroscopeReminder: false,
-      sabbathEveReminder: false,
-      weeklyHoroscopeReminder: false,
-    ));
+    await _notifications.syncSchedules(
+      resetProfile.copyWith(
+        dailyHoroscopeReminder: false,
+        sabbathEveReminder: false,
+        weeklyHoroscopeReminder: false,
+      ),
+    );
     if (!mounted) return;
     setState(() {
       _profile = resetProfile;
@@ -364,7 +376,8 @@ class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
     final profile = _profile;
 
     return MaterialApp(
-      builder:(context,child)=>ReminderScope(store:_reminders,child:child!),
+      builder: (context, child) =>
+          ReminderScope(store: _reminders, child: child!),
       title: 'Shwe Yat',
       scrollBehavior: const ShweYatScrollBehavior(),
       debugShowCheckedModeBanner: false,
@@ -373,48 +386,48 @@ class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
       themeMode: _resolveThemeMode(profile?.themeMode ?? AppThemeMode.light),
       home: !_ready || profile == null
           ? Scaffold(
-              backgroundColor: MediaQuery.platformBrightnessOf(context) ==
-                      Brightness.dark
+              backgroundColor:
+                  MediaQuery.platformBrightnessOf(context) == Brightness.dark
                   ? const Color(0xFF0B1111)
                   : const Color(0xFF0B3F3F),
               body: const Center(child: BrandEmblem(172)),
             )
           : profile.onboardingCompleted
-              ? MainShell(
-                  profile: profile,
-                  holidayService: _holidayService,
-                  horoscopeService: _horoscopeService,
-                  dreamService: _dreamService,
-                  adService: _adService,
-                  analytics: _analytics,
-                  earthquakeService: _earthquakeService,
-                  earthquakeSnapshot: _earthquakeSnapshot,
-                  earthquakeOfflineFallback: _earthquakeOfflineFallback,
-                  onEarthquakeUpdated: (res) {
-                    if (!mounted) return;
-                    setState(() {
-                      _earthquakeSnapshot = res.snapshot;
-                      _earthquakeOfflineFallback = res.isOfflineFallback;
-                    });
-                  },
-                  weather: _weather,
-                  weatherLoading: _weatherLoading,
-                  weatherOfflineFallback: _weatherOfflineFallback,
-                  onRefreshWeather: () =>
-                      _refreshWeatherFor(profile.city, forceRefresh: true),
-                  onUpdateProfile: _handleProfileUpdate,
-                  onRequestNotificationPermission:
-                      _notifications.requestPermissions,
-                  onClearLocalData: _handleClearLocalData,
-                  externalTabIndex: _externalTabIndex,
-                  externalTabToken: _externalTabToken,
-                  externalHoroscopeSubTab: _externalHoroscopeSubTab,
-                  externalHoroscopeSubTabToken: _externalHoroscopeSubTabToken,
-                )
-              : OnboardingScreen(
-                  initialProfile: profile,
-                  onComplete: _handleProfileUpdate,
-                ),
+          ? MainShell(
+              profile: profile,
+              holidayService: _holidayService,
+              horoscopeService: _horoscopeService,
+              dreamService: _dreamService,
+              adService: _adService,
+              analytics: _analytics,
+              earthquakeService: _earthquakeService,
+              earthquakeSnapshot: _earthquakeSnapshot,
+              earthquakeOfflineFallback: _earthquakeOfflineFallback,
+              onEarthquakeUpdated: (res) {
+                if (!mounted) return;
+                setState(() {
+                  _earthquakeSnapshot = res.snapshot;
+                  _earthquakeOfflineFallback = res.isOfflineFallback;
+                });
+              },
+              weather: _weather,
+              weatherLoading: _weatherLoading,
+              weatherOfflineFallback: _weatherOfflineFallback,
+              onRefreshWeather: () =>
+                  _refreshWeatherFor(profile.city, forceRefresh: true),
+              onUpdateProfile: _handleProfileUpdate,
+              onRequestNotificationPermission:
+                  _notifications.requestPermissions,
+              onClearLocalData: _handleClearLocalData,
+              externalTabIndex: _externalTabIndex,
+              externalTabToken: _externalTabToken,
+              externalHoroscopeSubTab: _externalHoroscopeSubTab,
+              externalHoroscopeSubTabToken: _externalHoroscopeSubTabToken,
+            )
+          : OnboardingScreen(
+              initialProfile: profile,
+              onComplete: _handleProfileUpdate,
+            ),
     );
   }
 }

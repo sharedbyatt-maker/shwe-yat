@@ -1,4 +1,5 @@
 import '../widgets/baydin/companion_view.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -67,7 +68,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
     with WidgetsBindingObserver {
   late MyanmarSign _viewedSign;
   ReadingHistory get _history => widget.horoscopeService.history;
-  ReadingProfile? get _selected=>_history.active;
+  ReadingProfile? get _selected => _history.active;
 
   void _select(ReadingProfile? person) {
     setState(() {
@@ -139,9 +140,18 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
     if (_opening) return;
     _opening = true;
     try {
-      final prefs=await SharedPreferences.getInstance();
-      final store=BaydinStore(prefs);
-      widget.analytics.logEvent(const ['sticks','numbers','wallpaper','chants','finder','yearly'][index]);
+      final prefs = await SharedPreferences.getInstance();
+      final store = BaydinStore(prefs);
+      widget.analytics.logEvent(
+        const [
+          'sticks',
+          'numbers',
+          'wallpaper',
+          'chants',
+          'finder',
+          'yearly',
+        ][index],
+      );
       if (!mounted) return;
       final sign = _selected?.sign ?? widget.profile.sign;
       final ads = widget.adService;
@@ -150,7 +160,13 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
         1 => NumberScreen(sign, ads),
         2 => WallpaperScreen(sign, ads),
         3 => ChantScreen(store),
- _=>CompanionView(sign,_selected?.id??'self',ads,prefs,yearly:index==5),
+        _ => CompanionView(
+          sign,
+          _selected?.id ?? 'self',
+          ads,
+          prefs,
+          yearly: index == 5,
+        ),
       };
       ads.completedAction();
       await Navigator.of(context).push<void>(
@@ -170,8 +186,8 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
       (Icons.numbers, 'ဖုန်း / ယာဉ်နံပါတ်'),
       (Icons.wallpaper, 'ကံပွင့် Wallpaper'),
       (Icons.menu_book_outlined, 'ဂါထာတော်များ'),
- (Icons.event_available_outlined,'ရက်ကောင်းရွေးစက်'),
- (Icons.date_range_outlined,'လစဉ် / နှစ်စဉ်'),
+      (Icons.event_available_outlined, 'ရက်ကောင်းရွေးစက်'),
+      (Icons.date_range_outlined, 'လစဉ် / နှစ်စဉ်'),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -185,7 +201,11 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                 for (final i in [start, start + 1])
                   Expanded(
                     child: Card(
-                      margin: EdgeInsets.only(top: 8, right: i.isEven ? 4 : 0, left: i.isOdd ? 4 : 0),
+                      margin: EdgeInsets.only(
+                        top: 8,
+                        right: i.isEven ? 4 : 0,
+                        left: i.isOdd ? 4 : 0,
+                      ),
                       clipBehavior: Clip.antiAlias,
                       child: InkWell(
                         key: ValueKey('baydin-$i'),
@@ -206,7 +226,10 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: Text(tools[i].$2, style: theme.textTheme.labelLarge),
+                                child: Text(
+                                  tools[i].$2,
+                                  style: theme.textTheme.labelLarge,
+                                ),
                               ),
                             ],
                           ),
@@ -253,7 +276,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _viewedSign = _selected?.sign??widget.profile.sign;
+    _viewedSign = _selected?.sign ?? widget.profile.sign;
     if (widget.active) _visit();
     if (widget.externalSubTab != null) {
       _subTab = widget.externalSubTab!;
@@ -291,7 +314,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
       _loadDailyUnlockState();
     }
     if (_selected == null && oldWidget.profile.sign != widget.profile.sign) {
-      _viewedSign = _selected?.sign??widget.profile.sign;
+      _viewedSign = _selected?.sign ?? widget.profile.sign;
     }
     if (widget.externalSubTabToken != oldWidget.externalSubTabToken &&
         widget.externalSubTab != null) {
@@ -309,7 +332,8 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
       switch (outcome) {
         case RewardedAdOutcome.unlocked:
           setState(() => _yadayaUnlockedToday = true);
-          if(widget.adService.canRequestAds)await widget.analytics.logYadayaUnlocked(_viewedSign.id);
+          if (widget.adService.canRequestAds)
+            await widget.analytics.logYadayaUnlocked(_viewedSign.id);
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -411,13 +435,18 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.local_fire_department_rounded,
-                      color: ShweYatColors.goldMuted, size: 16),
+                  const Icon(
+                    Icons.local_fire_department_rounded,
+                    color: ShweYatColors.goldMuted,
+                    size: 16,
+                  ),
                   const SizedBox(width: 4),
-                  Flexible(child: Text(
-                    '${_history.count} ရက်ဆက်တိုက်',
-                    style: theme.textTheme.labelMedium,
-                  )),
+                  Flexible(
+                    child: Text(
+                      '${_history.count} ရက်ဆက်တိုက်',
+                      style: theme.textTheme.labelMedium,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -579,7 +608,8 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
       children: [
         // Scrollable 8-Sign Pill Selector
         SizedBox(
-          height: 48 + (MediaQuery.textScalerOf(context).scale(12) - 12).abs() * 2,
+          height:
+              48 + (MediaQuery.textScalerOf(context).scale(12) - 12).abs() * 2,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: MyanmarSign.values.length,

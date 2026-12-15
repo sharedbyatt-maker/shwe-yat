@@ -1,12 +1,15 @@
 import '../core/baydin/companion.dart';
 import 'baydin/export.dart';
+
 import 'dart:io';
 import 'dart:ui' as ui;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+
 import '../core/baydin/baydin_engine.dart';
 import '../services/analytics_service.dart';
 import 'brand_emblem.dart';
@@ -31,10 +34,8 @@ class CompatibilityShareCardModal extends StatefulWidget {
     return showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.65),
-      builder: (_) => CompatibilityShareCardModal(
-        report: report,
-        analytics: analytics,
-      ),
+      builder: (_) =>
+          CompatibilityShareCardModal(report: report, analytics: analytics),
     );
   }
 
@@ -78,8 +79,9 @@ class _CompatibilityShareCardModalState
     if (_isSharing) return;
     setState(() => _isSharing = true);
     try {
-      final boundary = _repaintKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
+      final boundary =
+          _repaintKey.currentContext?.findRenderObject()
+              as RenderRepaintBoundary?;
       if (boundary == null) {
         throw StateError('Share card boundary not ready');
       }
@@ -128,7 +130,9 @@ class _CompatibilityShareCardModalState
     final r = widget.report;
 
     return Dialog(
-      backgroundColor: isDark ? ShweYatColors.cardDark : ShweYatColors.cardLight,
+      backgroundColor: isDark
+          ? ShweYatColors.cardDark
+          : ShweYatColors.cardLight,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
@@ -152,28 +156,81 @@ class _CompatibilityShareCardModalState
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded, size: 20),
                     padding: EdgeInsets.zero,
-                    constraints:
-                        const BoxConstraints(minWidth: 32, minHeight: 32),
+                    constraints: const BoxConstraints(
+                      minWidth: 32,
+                      minHeight: 32,
+                    ),
                   ),
                 ],
               ),
               const SizedBox(height: 10),
 
               // 4:5 Share Card PNG boundary
- FittedBox(child:RepaintBoundary(key:_repaintKey,child:MediaQuery.withNoTextScaling(child:Container(
- width:360,height:450,padding:const EdgeInsets.all(14),color:ShweYatColors.tealDeep,
- child:Container(decoration:BoxDecoration(borderRadius:BorderRadius.circular(20),border:Border.all(color:ShweYatColors.goldMuted)),padding:const EdgeInsets.all(16),
- child:DefaultTextStyle(style:theme.textTheme.bodyMedium!.copyWith(color:Colors.white,height:1.55),textAlign:TextAlign.center,
- child:Column(mainAxisAlignment:MainAxisAlignment.spaceEvenly,children:[
- const BrandEmblem(44),
- Text('${r.signA.nameMm}  ♥  ${r.signB.nameMm}',style:const TextStyle(fontSize:20)),
- Text('${r.percent}%',style:const TextStyle(fontFamily:'Inter',fontSize:46,fontWeight:FontWeight.bold,color:ShweYatColors.goldSoft)),
- Text(r.loveBadgeMm),
- Flexible(child:FittedBox(fit:BoxFit.scaleDown,child:SizedBox(width:290,child:Text(r.sharedAdviceMm)))),
- const Text('ရွှေရက်  •  Shwe Yat',style:TextStyle(color:ShweYatColors.goldSoft)),
- const Text(guidance,style:TextStyle(fontSize:10))
- ]))))))),
-               const SizedBox(height: 14),
+              FittedBox(
+                child: RepaintBoundary(
+                  key: _repaintKey,
+                  child: MediaQuery.withNoTextScaling(
+                    child: Container(
+                      width: 360,
+                      height: 450,
+                      padding: const EdgeInsets.all(14),
+                      color: ShweYatColors.tealDeep,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(color: ShweYatColors.goldMuted),
+                        ),
+                        padding: const EdgeInsets.all(16),
+                        child: DefaultTextStyle(
+                          style: theme.textTheme.bodyMedium!.copyWith(
+                            color: Colors.white,
+                            height: 1.55,
+                          ),
+                          textAlign: TextAlign.center,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                            children: [
+                              const BrandEmblem(44),
+                              Text(
+                                '${r.signA.nameMm}  ♥  ${r.signB.nameMm}',
+                                style: const TextStyle(fontSize: 20),
+                              ),
+                              Text(
+                                '${r.percent}%',
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 46,
+                                  fontWeight: FontWeight.bold,
+                                  color: ShweYatColors.goldSoft,
+                                ),
+                              ),
+                              Text(r.loveBadgeMm),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: SizedBox(
+                                    width: 290,
+                                    child: Text(r.sharedAdviceMm),
+                                  ),
+                                ),
+                              ),
+                              const Text(
+                                'ရွှေရက်  •  Shwe Yat',
+                                style: TextStyle(color: ShweYatColors.goldSoft),
+                              ),
+                              const Text(
+                                guidance,
+                                style: TextStyle(fontSize: 10),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
 
               Row(
                 children: [
@@ -231,4 +288,3 @@ class _CompatibilityShareCardModalState
     );
   }
 }
-

@@ -1,5 +1,7 @@
 import 'reminder_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
+
 import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
 import '../core/myanmar_calendar/myanmar_date.dart';
 import '../models/user_profile.dart';
@@ -43,13 +45,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
   void _changeMonth(int delta) {
     setState(() {
-      _visibleMonth =
-          DateTime(_visibleMonth.year, _visibleMonth.month + delta, 1);
-      final daysInMonth =
-          DateUtils.getDaysInMonth(_visibleMonth.year, _visibleMonth.month);
+      _visibleMonth = DateTime(
+        _visibleMonth.year,
+        _visibleMonth.month + delta,
+        1,
+      );
+      final daysInMonth = DateUtils.getDaysInMonth(
+        _visibleMonth.year,
+        _visibleMonth.month,
+      );
       final clampedDay = _selectedDate.day.clamp(1, daysInMonth);
-      _selectedDate =
-          DateTime(_visibleMonth.year, _visibleMonth.month, clampedDay);
+      _selectedDate = DateTime(
+        _visibleMonth.year,
+        _visibleMonth.month,
+        clampedDay,
+      );
     });
   }
 
@@ -81,8 +91,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
 
-    final daysInMonth =
-        DateUtils.getDaysInMonth(_visibleMonth.year, _visibleMonth.month);
+    final daysInMonth = DateUtils.getDaysInMonth(
+      _visibleMonth.year,
+      _visibleMonth.month,
+    );
     final monthDays = List<MyanmarDate>.generate(
       daysInMonth,
       (i) => MyanmarCalendarEngine.fromGregorian(
@@ -92,19 +104,21 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
     // Sun = 0, Mon = 1, ..., Sat = 6
     final leadingEmpty = _visibleMonth.weekday % 7;
-    final reminders=ReminderScope.of(context);
+    final reminders = ReminderScope.of(context);
     final selectedMm = MyanmarCalendarEngine.fromGregorian(_selectedDate);
-    final selectedMmHoliday =
-        widget.holidayService.getMyanmarHoliday(_selectedDate);
-    final hasResidenceHolidays =
-        widget.holidayService.hasCountryData(widget.profile.city.countryCode);
+    final selectedMmHoliday = widget.holidayService.getMyanmarHoliday(
+      _selectedDate,
+    );
+    final hasResidenceHolidays = widget.holidayService.hasCountryData(
+      widget.profile.city.countryCode,
+    );
     final selectedLocalHoliday =
         hasResidenceHolidays && widget.profile.showLocalHolidays
-            ? widget.holidayService.getCountryHoliday(
-                widget.profile.city.countryCode,
-                _selectedDate,
-              )
-            : null;
+        ? widget.holidayService.getCountryHoliday(
+            widget.profile.city.countryCode,
+            _selectedDate,
+          )
+        : null;
 
     const weekdays = <String>['နွေ', 'လာ', 'ဂါ', 'ဟူး', 'တေး', 'ကြာ', 'နေ'];
 
@@ -136,8 +150,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
               TextButton(
                 onPressed: _jumpToToday,
                 style: TextButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
@@ -156,8 +172,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 onPressed: () => _changeMonth(-1),
                 icon: const Icon(Icons.chevron_left_rounded),
                 visualDensity: VisualDensity.compact,
-                constraints:
-                    const BoxConstraints(minWidth: 34, minHeight: 34),
+                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                 padding: EdgeInsets.zero,
                 tooltip: 'ယခင်လ',
               ),
@@ -165,8 +180,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                 onPressed: () => _changeMonth(1),
                 icon: const Icon(Icons.chevron_right_rounded),
                 visualDensity: VisualDensity.compact,
-                constraints:
-                    const BoxConstraints(minWidth: 34, minHeight: 34),
+                constraints: const BoxConstraints(minWidth: 34, minHeight: 34),
                 padding: EdgeInsets.zero,
                 tooltip: 'နောက်လ',
               ),
@@ -194,8 +208,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
               ),
               if (hasResidenceHolidays)
                 InkWell(
-                  onTap: () => widget
-                      .onToggleLocalHolidays(!widget.profile.showLocalHolidays),
+                  onTap: () => widget.onToggleLocalHolidays(
+                    !widget.profile.showLocalHolidays,
+                  ),
                   borderRadius: BorderRadius.circular(12),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
@@ -211,8 +226,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         color: widget.profile.showLocalHolidays
                             ? ShweYatColors.tealDeep
                             : (isDark
-                                ? ShweYatColors.borderDark
-                                : ShweYatColors.borderLight),
+                                  ? ShweYatColors.borderDark
+                                  : ShweYatColors.borderLight),
                       ),
                     ),
                     child: Row(
@@ -225,8 +240,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           size: 16,
                           color: widget.profile.showLocalHolidays
                               ? (isDark
-                                  ? ShweYatColors.goldMuted
-                                  : ShweYatColors.tealDeep)
+                                    ? ShweYatColors.goldMuted
+                                    : ShweYatColors.tealDeep)
                               : theme.textTheme.bodySmall?.color,
                         ),
                         const SizedBox(width: 5),
@@ -291,7 +306,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
               final hasMmHol =
                   widget.holidayService.getMyanmarHoliday(gDate) != null;
-              final hasLocalHol = hasResidenceHolidays &&
+              final hasLocalHol =
+                  hasResidenceHolidays &&
                   widget.profile.showLocalHolidays &&
                   widget.holidayService.getCountryHoliday(
                         widget.profile.city.countryCode,
@@ -311,8 +327,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     : ShweYatColors.goldSoft.withValues(alpha: 0.7);
                 borderColor = ShweYatColors.goldMuted;
               } else {
-                bgColor =
-                    isDark ? ShweYatColors.cardDark : ShweYatColors.cardLight;
+                bgColor = isDark
+                    ? ShweYatColors.cardDark
+                    : ShweYatColors.cardLight;
                 borderColor = isDark
                     ? ShweYatColors.borderDark
                     : ShweYatColors.borderLight;
@@ -321,8 +338,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
               final dayNumberColor = isSelected
                   ? Colors.white
                   : (hasAnyHol
-                      ? ShweYatColors.rose
-                      : theme.colorScheme.onSurface);
+                        ? ShweYatColors.rose
+                        : theme.colorScheme.onSurface);
 
               final lunarColor = isSelected
                   ? ShweYatColors.goldSoft
@@ -337,7 +354,10 @@ class _CalendarScreenState extends State<CalendarScreen> {
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: borderColor),
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 4,
+                    horizontal: 2,
+                  ),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -368,9 +388,16 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if((reminders?.count(gDate)??0)>0)
- Tooltip(message:'ကိုယ်ပိုင်သတိပေးချက်',child:_CellDot(color:isSelected?Colors.white:theme.colorScheme.primary)),
- if (mmDay.isSabbath)
+                            if ((reminders?.count(gDate) ?? 0) > 0)
+                              Tooltip(
+                                message: 'ကိုယ်ပိုင်သတိပေးချက်',
+                                child: _CellDot(
+                                  color: isSelected
+                                      ? Colors.white
+                                      : theme.colorScheme.primary,
+                                ),
+                              ),
+                            if (mmDay.isSabbath)
                               const _CellDot(color: ShweYatColors.goldMuted),
                             if (mmDay.isYatyaza)
                               _CellDot(
@@ -438,8 +465,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           label: selectedMm.isFullMoon
                               ? 'ဥပုသ်နေ့ (လပြည့်)'
                               : (selectedMm.isNewMoon
-                                  ? 'ဥပုသ်နေ့ (လကွယ်)'
-                                  : 'ဥပုသ်နေ့'),
+                                    ? 'ဥပုသ်နေ့ (လကွယ်)'
+                                    : 'ဥပုသ်နေ့'),
                           bg: isDark
                               ? ShweYatColors.goldMuted.withValues(alpha: 0.2)
                               : ShweYatColors.goldSoft,
@@ -512,10 +539,7 @@ class _LegendDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelSmall,
-        ),
+        Text(label, style: Theme.of(context).textTheme.labelSmall),
       ],
     );
   }
@@ -575,22 +599,14 @@ class _AuspiciousBadge extends StatelessWidget {
       ),
       child: Text(
         label,
-        style: TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: fg,
-        ),
+        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg),
       ),
     );
   }
 }
 
 class _DetailTag extends StatelessWidget {
-  const _DetailTag({
-    required this.label,
-    required this.bg,
-    required this.fg,
-  });
+  const _DetailTag({required this.label, required this.bg, required this.fg});
 
   final String label;
   final Color bg;

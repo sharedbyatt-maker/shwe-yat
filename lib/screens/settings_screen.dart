@@ -1,3 +1,5 @@
+import 'diagnostics_screen.dart';
+import 'reminder_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -292,6 +294,14 @@ const Divider(height:1),
 
           const SizedBox(height: 18),
 
+          if(ReminderScope.of(context) case final store?)
+ Card(child:Column(children:[
+ const ListTile(title:Text('သတိပေးချက်များ • JSON'),subtitle:Text('မှတ်စုပါဝင်သော ဖိုင်ကို လုံခြုံစွာ သိမ်းပါ။')),
+ ListTile(leading:const Icon(Icons.file_download_outlined),title:const Text('အရန်ဖိုင် သိမ်းမယ်'),onTap:()=>transferReminders(context,store,false)),
+ ListTile(leading:const Icon(Icons.restore),title:const Text('အရန်ဖိုင်မှ ပြန်ထည့်မယ်'),onTap:()=>transferReminders(context,store,true)),
+ ])),
+ Card(child:ListTile(leading:const Icon(Icons.monitor_heart_outlined),title:const Text('Diagnostics'),onTap:()=>Navigator.push(context,MaterialPageRoute<void>(builder:(_)=>const DiagnosticsScreen())))),
+ const SizedBox(height:18),
           // Section 2: Profile & Location
           const _SectionLabel(title: 'ကိုယ်ရေးအချက်အလက်နှင့် တည်နေရာ'),
           Card(

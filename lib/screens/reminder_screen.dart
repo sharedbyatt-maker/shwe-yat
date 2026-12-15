@@ -18,10 +18,11 @@ class ReminderScope extends InheritedNotifier<ReminderStore> {
 
 String _day(DateTime date) => '${date.day}/${date.month}/${date.year}';
 void _error(BuildContext context) {
-  if (context.mounted)
+  if (context.mounted) {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('အချက်အလက်ကို စစ်ပြီး ထပ်စမ်းကြည့်ပါ။')),
     );
+  }
 }
 
 Future<void> transferReminders(
@@ -39,9 +40,9 @@ Future<void> transferReminders(
     }
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !context.mounted) return;
-    if(picked.single.size>3000000)throw const FormatException();
- final data = utf8.decode(await picked.single.readAsBytes());
- if(!context.mounted)return;
+    if (await picked.single.length() > 3000000) throw const FormatException();
+    final data = utf8.decode(await picked.single.readAsBytes());
+    if (!context.mounted) return;
     final count = ReminderStore.decode(data).length;
     final ok = await showDialog<bool>(
       context: context,
@@ -64,9 +65,10 @@ Future<void> transferReminders(
     );
     if (ok == true && context.mounted) {
       await store.restore(data);
-      if (context.mounted)
+      if (context.mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('ပြန်ထည့်ပြီးပါပြီ။')));
+      }
     }
   } catch (_) {
     if (context.mounted) _error(context);
