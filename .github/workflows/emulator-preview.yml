@@ -1,0 +1,48 @@
+name: Shwe Yat emulator APK
+on:
+  push:
+    branches: [codex/emulator-110-cd32c56]
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build isolated emulator preview
+        run: |
+          set -eu
+          grep '^version: 1.1.0+3$' pubspec.yaml
+          sed -i 's/Xmx1536m/Xmx4g/;s/MaxMetaspaceSize=512m/MaxMetaspaceSize=1g/' android/gradle.properties
+          sed -i 's/com.sharedbyatt.shwe_yat/com.sharedbyatt.shwe_yat.preview/g' android/app/build.gradle.kts android/app/src/main/kotlin/com/sharedbyatt/shwe_yat/*.kt
+          flutter build apk --release --dart-define=SHWE_YAT_LIVE_ADS=false
+          cp build/app/outputs/flutter-apk/app-release.apk ShweYat-1.1.0-3-Test.apk
+      - name: Verify Android package and signature
+        run: |
+          set -eu
+          apk=ShweYat-1.1.0-3-Test.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" > badging
+          grep -E '^(package:|sdkVersion:|targetSdkVersion:|native-code:|launchable-activity:|application-label:)' badging
+          grep "name='com.sharedbyatt.shwe_yat.preview' versionCode='3' versionName='1.1.0'" badging
+          grep "launchable-activity: name='com.sharedbyatt.shwe_yat.preview.MainActivity'" badging
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml | grep '3940256099942544~3347511713'
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShweYat-1.1.0-3-Test
+          path: ShweYat-1.1.0-3-Test.apk
+          compression-level: 0
+          retention-days: 3
