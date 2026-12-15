@@ -77,24 +77,26 @@ class CityPreset {
   bool get isMyanmar => countryCode.toUpperCase() == 'MM';
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'nameMm': nameMm,
-        'nameEn': nameEn,
-        'countryCode': countryCode,
-        'countryNameMm': countryNameMm,
-        'latitude': latitude,
-        'longitude': longitude,
-        if (admin1 != null) 'admin1': admin1,
-        if (utcOffsetMinutes != null) 'utcOffsetMinutes': utcOffsetMinutes,
-      };
+    'id': id,
+    'nameMm': nameMm,
+    'nameEn': nameEn,
+    'countryCode': countryCode,
+    'countryNameMm': countryNameMm,
+    'latitude': latitude,
+    'longitude': longitude,
+    if (admin1 != null) 'admin1': admin1,
+    if (utcOffsetMinutes != null) 'utcOffsetMinutes': utcOffsetMinutes,
+  };
 
   static CityPreset fromJson(Map<String, dynamic> json) {
     return CityPreset(
       id: json['id']?.toString() ?? 'ygn',
-      nameMm: json['nameMm']?.toString() ?? json['nameEn']?.toString() ?? 'ရန်ကုန်',
+      nameMm:
+          json['nameMm']?.toString() ?? json['nameEn']?.toString() ?? 'ရန်ကုန်',
       nameEn: json['nameEn']?.toString() ?? 'Yangon',
       countryCode: json['countryCode']?.toString() ?? 'MM',
-      countryNameMm: json['countryNameMm']?.toString() ??
+      countryNameMm:
+          json['countryNameMm']?.toString() ??
           countryNameForCode(json['countryCode']?.toString() ?? 'MM'),
       latitude: (json['latitude'] as num?)?.toDouble() ?? 16.8661,
       longitude: (json['longitude'] as num?)?.toDouble() ?? 96.1951,
@@ -210,10 +212,7 @@ class CityPreset {
   ];
 
   static CityPreset fromId(String? id) {
-    return presets.firstWhere(
-      (c) => c.id == id,
-      orElse: () => presets.first,
-    );
+    return presets.firstWhere((c) => c.id == id, orElse: () => presets.first);
   }
 }
 
@@ -248,6 +247,9 @@ class UserProfile {
     this.morningReminderMinute = 0,
     this.sabbathEveReminder = true,
     this.weeklyHoroscopeReminder = true,
+    this.personalReminders = true,
+    this.birthdayGreeting = true,
+    this.rainAlert = true,
   });
 
   final bool onboardingCompleted;
@@ -261,6 +263,9 @@ class UserProfile {
   final int morningReminderMinute;
   final bool sabbathEveReminder;
   final bool weeklyHoroscopeReminder;
+  final bool personalReminders;
+  final bool birthdayGreeting;
+  final bool rainAlert;
 
   bool get isDarkMode => themeMode == AppThemeMode.dark;
 
@@ -276,6 +281,9 @@ class UserProfile {
     int? morningReminderMinute,
     bool? sabbathEveReminder,
     bool? weeklyHoroscopeReminder,
+    bool? personalReminders,
+    bool? birthdayGreeting,
+    bool? rainAlert,
   }) {
     return UserProfile(
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
@@ -292,6 +300,9 @@ class UserProfile {
       sabbathEveReminder: sabbathEveReminder ?? this.sabbathEveReminder,
       weeklyHoroscopeReminder:
           weeklyHoroscopeReminder ?? this.weeklyHoroscopeReminder,
+      personalReminders: personalReminders ?? this.personalReminders,
+      birthdayGreeting: birthdayGreeting ?? this.birthdayGreeting,
+      rainAlert: rainAlert ?? this.rainAlert,
     );
   }
 }

@@ -116,6 +116,13 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   int _tabIndex = 0;
   int _dreamFocusToken = 0;
+  int _snapshotToken = 0;
+  HoroscopeSubTab? _snapshot;
+  void _openDaily(int index) {
+    _snapshot = HoroscopeSubTab.today;
+    _snapshotToken++;
+    _selectTab(index);
+  }
 
   @override
   void initState() {
@@ -131,12 +138,16 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     super.didUpdateWidget(oldWidget);
     if (widget.externalTabToken != oldWidget.externalTabToken &&
         widget.externalTabIndex != null) {
+      _snapshot = null;
       setState(() => _tabIndex = widget.externalTabIndex!);
     }
   }
 
   void _selectTab(int idx) {
     if (idx == _tabIndex) return;
+    widget.analytics.logEvent(
+      const ['home', 'calendar', 'baydin', 'dreams'][idx],
+    );
     setState(() => _tabIndex = idx);
     if (idx == 2) {
       widget.analytics.logHoroscopeViewed(widget.profile.sign.id);
@@ -214,7 +225,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           ),
         ),
         onOpenSettings: _openSettings,
-        onNavigateTab: _selectTab,
+        onNavigateTab: _openDaily,
         onOpenDreamSearch: _openDreamSearch,
       ),
       CalendarScreen(
@@ -231,8 +242,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
         horoscopeService: widget.horoscopeService,
         adService: widget.adService,
         analytics: widget.analytics,
-        externalSubTab: widget.externalHoroscopeSubTab,
-        externalSubTabToken: widget.externalHoroscopeSubTabToken,
+        externalSubTab: _snapshot ?? widget.externalHoroscopeSubTab,
+        externalSubTabToken:
+            _snapshotToken + widget.externalHoroscopeSubTabToken,
       ),
       DreamsScreen(
         ads: widget.adService,

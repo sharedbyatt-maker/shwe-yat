@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -12,10 +13,20 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final city = CityPreset.fromId('bkk');
     final rows = <Map<String, dynamic>>[];
-    final service = WeatherService(client: MockClient((request) async {
-      expect(request.headers['User-Agent'], 'ShweYat/1.0 (mailto:support@sharedbyatt.com)');
-      return http.Response(jsonEncode({'properties': {'timeseries': rows}}), 200);
-    }));
+    final service = WeatherService(
+      client: MockClient((request) async {
+        expect(
+          request.headers['User-Agent'],
+          'ShweYat/1.0 (mailto:support@sharedbyatt.com)',
+        );
+        return http.Response(
+          jsonEncode({
+            'properties': {'timeseries': rows},
+          }),
+          200,
+        );
+      }),
+    );
     Future<WeatherFetchResult> refresh() =>
         service.fetchWeather(city, forceRefresh: true);
     expect((await refresh()).report, isNull);
@@ -71,7 +82,9 @@ void main() {
                   'details': <String, dynamic>{'air_temperature': 31.4},
                 },
                 'next_1_hours': <String, dynamic>{
-                  'summary': <String, dynamic>{'symbol_code': 'partlycloudy_day'},
+                  'summary': <String, dynamic>{
+                    'symbol_code': 'partlycloudy_day',
+                  },
                   'details': <String, dynamic>{'precipitation_amount': 0.0},
                 },
               },
@@ -96,7 +109,10 @@ void main() {
                 },
                 'next_6_hours': <String, dynamic>{
                   'summary': <String, dynamic>{'symbol_code': 'rain'},
-                  'details': <String, dynamic>{'precipitation_amount': 2.5},
+                  'details': <String, dynamic>{
+                    'precipitation_amount': 2.5,
+                    'probability_of_precipitation': 78,
+                  },
                 },
               },
             },
@@ -104,13 +120,23 @@ void main() {
         },
       });
 
-      final futureExpires = DateTime.now()
-          .toUtc()
-          .add(const Duration(hours: 2));
+      final futureExpires = DateTime.now().toUtc().add(
+        const Duration(hours: 2),
+      );
       const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
       const months = [
-        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+        'Jan',
+        'Feb',
+        'Mar',
+        'Apr',
+        'May',
+        'Jun',
+        'Jul',
+        'Aug',
+        'Sep',
+        'Oct',
+        'Nov',
+        'Dec',
       ];
       final expiresHeader =
           '${weekdays[futureExpires.weekday - 1]}, '
@@ -140,6 +166,8 @@ void main() {
       expect(liveResult.report?.roundedTemp, 31);
       expect(liveResult.report?.utcOffsetSeconds, 420 * 60);
       expect(liveResult.report?.daily.last.precipitationMm, 2.5);
+      expect(liveResult.report?.daily.last.rainChance, 78);
+      expect(liveResult.report?.daily.first.rainChance, isNull);
 
       // Within MET Norway Expires window -> served from cache even on forceRefresh
       final expiresResult = await onlineService.fetchWeather(
@@ -151,8 +179,9 @@ void main() {
       expect(networkCalls, 1);
 
       // Past forecast days are dropped relative to city local date
-      final upcoming = liveResult.report!
-          .upcomingDaily(DateTime.utc(2026, 12, 13, 6, 0));
+      final upcoming = liveResult.report!.upcomingDaily(
+        DateTime.utc(2026, 12, 13, 6, 0),
+      );
       expect(upcoming.length, 2);
       expect(upcoming.first.dateOnly, DateTime(2026, 12, 13));
 
