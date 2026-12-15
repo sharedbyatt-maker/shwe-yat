@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../models/user_profile.dart';
 
 class PreferencesService {
@@ -15,15 +17,15 @@ class PreferencesService {
   static const String _keyMorningHour = 'morning_reminder_hour';
   static const String _keyMorningMinute = 'morning_reminder_minute';
   static const String _keySabbathEveReminder = 'sabbath_eve_reminder';
-  static const String _keyWeeklyHoroscopeReminder =
-      'weekly_horoscope_reminder';
+  static const String _keyWeeklyHoroscopeReminder = 'weekly_horoscope_reminder';
 
   Future<UserProfile> loadProfile() async {
     final prefs = await SharedPreferences.getInstance();
     final onboardingCompleted = prefs.getBool(_keyOnboardingCompleted) ?? false;
     final birthDateIso = prefs.getString(_keyBirthDateIso);
-    final birthDate =
-        birthDateIso != null ? DateTime.tryParse(birthDateIso) : null;
+    final birthDate = birthDateIso != null
+        ? DateTime.tryParse(birthDateIso)
+        : null;
     final sign = MyanmarSign.fromId(prefs.getString(_keySignId));
 
     CityPreset city;
@@ -70,11 +72,17 @@ class PreferencesService {
       morningReminderMinute: morningMinute,
       sabbathEveReminder: sabbathEveReminder,
       weeklyHoroscopeReminder: weeklyHoroscopeReminder,
+      personalReminders: prefs.getBool('personalReminders') ?? true,
+      birthdayGreeting: prefs.getBool('birthdayGreeting') ?? true,
+      rainAlert: prefs.getBool('rainAlert') ?? true,
     );
   }
 
   Future<void> saveProfile(UserProfile profile) async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('rainAlert', profile.rainAlert);
+    await prefs.setBool('birthdayGreeting', profile.birthdayGreeting);
+    await prefs.setBool('personalReminders', profile.personalReminders);
     await prefs.setBool(_keyOnboardingCompleted, profile.onboardingCompleted);
     if (profile.birthDate != null) {
       await prefs.setString(

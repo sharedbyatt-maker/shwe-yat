@@ -1,3 +1,5 @@
+import '../../core/baydin/companion.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/baydin/baydin_engine.dart';
@@ -33,6 +35,7 @@ class _CompatibilityViewState extends State<CompatibilityView> {
     setState(() => _checking = true);
     await widget.ads.naturalBreak();
     if (!mounted) return;
+    widget.analytics.logEvent('compatibility');
     widget.ads.completedAction();
     setState(() {
       _shown = true;
@@ -63,7 +66,7 @@ class _CompatibilityViewState extends State<CompatibilityView> {
         // Two-Sign Picker Card
         Card(
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -178,6 +181,14 @@ class _CompatibilityViewState extends State<CompatibilityView> {
                 ),
                 const SizedBox(height: 8),
                 Text(
+                  'နှစ်ဦးကြား လိုက်ဖက်မှု • ${report.percent}%',
+                  style: const TextStyle(
+                    color: ShweYatColors.goldSoft,
+                    fontSize: 18,
+                    height: 1.55,
+                  ),
+                ),
+                Text(
                   report.sharedAdviceMm,
                   style: TextStyle(
                     fontSize: 12.5,
@@ -214,18 +225,26 @@ class _CompatibilityViewState extends State<CompatibilityView> {
 
           const SizedBox(height: 14),
 
-          // Love / Marriage Compatibility Card (ဓမ္မာ-သောက-အင်းဝ-ရာဇာ)
-          _CompatDetailCard(
-            icon: Icons.favorite_outline_rounded,
-            title: 'အချစ်ရေး / အိမ်ထောင်ရေး (ဓမ္မာ-သောက-အင်းဝ-ရာဇာ)',
-            badge: report.loveBadgeMm,
-            score: report.loveScore,
-            body: report.loveSummaryMm,
-            isDark: isDark,
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final e in report.sections.entries) ...[
+                    Text(e.key, style: theme.textTheme.titleSmall),
+                    const SizedBox(height: 6),
+                    Text(
+                      e.value,
+                      style: theme.textTheme.bodyMedium?.copyWith(height: 1.55),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                ],
+              ),
+            ),
           ),
-
           const SizedBox(height: 10),
-
           // Friendship / Business Compatibility Card (အတွင်းမိတ် / အတွင်းရန်)
           _CompatDetailCard(
             icon: Icons.handshake_outlined,
@@ -324,7 +343,7 @@ class _CompatDetailCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -349,7 +368,10 @@ class _CompatDetailCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              alignment: WrapAlignment.spaceBetween,
               children: [
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -373,8 +395,8 @@ class _CompatDetailCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Spacer(),
                 Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: List<Widget>.generate(5, (i) {
                     return Icon(
                       Icons.star_rounded,

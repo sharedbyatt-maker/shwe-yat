@@ -1,6 +1,10 @@
+import 'diagnostics_screen.dart';
+import 'reminder_screen.dart';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../models/user_profile.dart';
 import '../services/holiday_service.dart';
 import '../theme/app_theme.dart';
@@ -160,7 +164,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('အချက်အလက်အားလုံး ဖျက်မရသေးပါ။ ထပ်စမ်းကြည့်ပါ။')),
+        const SnackBar(
+          content: Text('အချက်အလက်အားလုံး ဖျက်မရသေးပါ။ ထပ်စမ်းကြည့်ပါ။'),
+        ),
       );
       return;
     }
@@ -173,15 +179,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final accentColor =
-        isDark ? ShweYatColors.goldMuted : ShweYatColors.tealDeep;
-    final hasResidenceHolidays =
-        widget.holidayService.hasCountryData(_profile.city.countryCode);
+    final accentColor = isDark
+        ? ShweYatColors.goldMuted
+        : ShweYatColors.tealDeep;
+    final hasResidenceHolidays = widget.holidayService.hasCountryData(
+      _profile.city.countryCode,
+    );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('ဆက်တင်များ'),
-      ),
+      appBar: AppBar(title: const Text('ဆက်တင်များ')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -194,9 +200,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: _profile.dailyHoroscopeReminder,
                   activeThumbColor: accentColor,
                   title: const Text(
-                    'နေ့စဉ် ဟောစာတမ်း သတိပေးချက်',
-                    style:
-                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    'မနက်ခင်း နေ့စဉ်အကျဉ်းချုပ်',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   subtitle: Text(
                     'မနက် ${_formatTime(_profile.morningReminderHour, _profile.morningReminderMinute)} တွင် အသိပေးမည်',
@@ -212,8 +220,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 if (_profile.dailyHoroscopeReminder) ...[
                   const Divider(height: 1),
                   ListTile(
-                    leading: Icon(Icons.schedule_rounded,
-                        size: 20, color: accentColor),
+                    leading: Icon(
+                      Icons.schedule_rounded,
+                      size: 20,
+                      color: accentColor,
+                    ),
                     title: const Text(
                       'သတိပေးချိန် ပြောင်းရန်',
                       style: TextStyle(fontSize: 13),
@@ -237,11 +248,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   activeThumbColor: accentColor,
                   title: const Text(
                     'ဥပုသ်နေ့ အကြို သတိပေးချက်',
-                    style:
-                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   subtitle: Text(
-                    'ဥပုသ်နေ့ / လပြည့်နေ့ မတိုင်မီ ညနေ ၆:၀၀ တွင် အသိပေးမည်',
+                    'ဥပုသ်နေ့ / လပြည့်နေ့ မတိုင်မီ ညနေ ၆ နာရီ သို့မဟုတ် မွေးနေ့နှင့် ပေါင်းပို့မည်',
                     style: theme.textTheme.bodySmall,
                   ),
                   onChanged: (enabled) async {
@@ -257,18 +270,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   activeThumbColor: accentColor,
                   title: const Text(
                     'တစ်ပတ်စာ ဟောစာတမ်း သတိပေးချက်',
-                    style:
-                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   subtitle: Text(
-                    'တနင်္ဂနွေနေ့ ည ၇:၀၀ တွင် အသိပေးမည်',
+                    'တနင်္ဂနွေည ၇ နာရီ သို့မဟုတ် အခြားသတိပေးချက်နှင့် ပေါင်းပို့မည်',
                     style: theme.textTheme.bodySmall,
                   ),
                   onChanged: (enabled) async {
                     if (enabled) {
                       await widget.onRequestNotificationPermission();
                     }
-                    _update(_profile.copyWith(weeklyHoroscopeReminder: enabled));
+                    _update(
+                      _profile.copyWith(weeklyHoroscopeReminder: enabled),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  title: const Text('မိုးရွာနိုင်ခြေ ၇၀% နှင့်အထက်'),
+                  value: _profile.rainAlert,
+                  onChanged: (enabled) async {
+                    if (enabled) await widget.onRequestNotificationPermission();
+                    if (mounted) _update(_profile.copyWith(rainAlert: enabled));
+                  },
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  title: const Text('မွေးနေ့ဆုတောင်း'),
+                  value: _profile.birthdayGreeting,
+                  onChanged: (enabled) async {
+                    if (enabled) await widget.onRequestNotificationPermission();
+                    if (mounted) {
+                      _update(_profile.copyWith(birthdayGreeting: enabled));
+                    }
+                  },
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  title: const Text('ကိုယ်ပိုင်သတိပေးချက်များ'),
+                  value: _profile.personalReminders,
+                  onChanged: (enabled) async {
+                    if (enabled) await widget.onRequestNotificationPermission();
+                    if (mounted) {
+                      _update(_profile.copyWith(personalReminders: enabled));
+                    }
                   },
                 ),
               ],
@@ -277,18 +325,59 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
           const SizedBox(height: 18),
 
+          if (ReminderScope.of(context) case final store?)
+            Card(
+              child: Column(
+                children: [
+                  const ListTile(
+                    title: Text('သတိပေးချက်များ • JSON'),
+                    subtitle: Text(
+                      'မှတ်စုပါဝင်သော ဖိုင်ကို လုံခြုံစွာ သိမ်းပါ။',
+                    ),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.file_download_outlined),
+                    title: const Text('အရန်ဖိုင် သိမ်းမယ်'),
+                    onTap: () => transferReminders(context, store, false),
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.restore),
+                    title: const Text('အရန်ဖိုင်မှ ပြန်ထည့်မယ်'),
+                    onTap: () => transferReminders(context, store, true),
+                  ),
+                ],
+              ),
+            ),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.monitor_heart_outlined),
+              title: const Text('Diagnostics'),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                  builder: (_) => const DiagnosticsScreen(),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
           // Section 2: Profile & Location
           const _SectionLabel(title: 'ကိုယ်ရေးအချက်အလက်နှင့် တည်နေရာ'),
           Card(
             child: Column(
               children: [
                 ListTile(
-                  leading:
-                      Icon(Icons.auto_awesome, size: 20, color: accentColor),
+                  leading: Icon(
+                    Icons.auto_awesome,
+                    size: 20,
+                    color: accentColor,
+                  ),
                   title: const Text(
                     'မွေးနေ့နှင့် နေ့နံ',
-                    style:
-                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   subtitle: Text(
                     _profile.sign.fullNameMm,
@@ -299,12 +388,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading:
-                      Icon(Icons.public_rounded, size: 20, color: accentColor),
+                  leading: Icon(
+                    Icons.public_rounded,
+                    size: 20,
+                    color: accentColor,
+                  ),
                   title: const Text(
                     'လက်ရှိမြို့ / နိုင်ငံ',
-                    style:
-                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   subtitle: Text(
                     '${_profile.city.nameMm} (${_profile.city.countryNameMm})',
@@ -404,15 +498,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: Column(
               children: [
                 ListTile(
-                  leading: Icon(Icons.info_outline_rounded,
-                      size: 20, color: accentColor),
+                  leading: Icon(
+                    Icons.info_outline_rounded,
+                    size: 20,
+                    color: accentColor,
+                  ),
                   title: const Text(
                     'Shwe Yat',
-                    style:
-                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   subtitle: Text(
-                    'ဗားရှင်း 1.0.0',
+                    'ဗားရှင်း 1.1.0',
                     style: theme.textTheme.bodySmall,
                   ),
                 ),
@@ -422,8 +521,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(Icons.verified_user_outlined,
-                          size: 18, color: accentColor),
+                      Icon(
+                        Icons.verified_user_outlined,
+                        size: 18,
+                        color: accentColor,
+                      ),
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -438,12 +540,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: Icon(Icons.privacy_tip_outlined,
-                      size: 20, color: accentColor),
+                  leading: Icon(
+                    Icons.privacy_tip_outlined,
+                    size: 20,
+                    color: accentColor,
+                  ),
                   title: const Text(
                     'ကိုယ်ရေးလုံခြုံမှု မူဝါဒ (Privacy Policy)',
-                    style:
-                        TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   subtitle: Text(
                     _privacyPolicyUrl,
@@ -458,8 +565,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     widget.onShowPrivacyOptions != null) ...[
                   const Divider(height: 1),
                   ListTile(
-                    leading: Icon(Icons.tune_rounded,
-                        size: 20, color: accentColor),
+                    leading: Icon(
+                      Icons.tune_rounded,
+                      size: 20,
+                      color: accentColor,
+                    ),
                     title: const Text(
                       'ကြော်ငြာနှင့် ကိုယ်ရေးလုံခြုံမှု ရွေးချယ်မှုများ',
                       style: TextStyle(
@@ -516,9 +626,8 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         title,
-        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+        style: Theme.of(context).textTheme.labelMedium
+            ?.copyWith(fontWeight: FontWeight.w700),
       ),
     );
   }
