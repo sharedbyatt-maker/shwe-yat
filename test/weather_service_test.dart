@@ -96,7 +96,7 @@ void main() {
                 },
                 'next_6_hours': <String, dynamic>{
                   'summary': <String, dynamic>{'symbol_code': 'rain'},
-                  'details': <String, dynamic>{'precipitation_amount': 2.5},
+                  'details': <String, dynamic>{'precipitation_amount': 2.5,'probability_of_precipitation':78},
                 },
               },
             },
@@ -140,6 +140,8 @@ void main() {
       expect(liveResult.report?.roundedTemp, 31);
       expect(liveResult.report?.utcOffsetSeconds, 420 * 60);
       expect(liveResult.report?.daily.last.precipitationMm, 2.5);
+      expect(liveResult.report?.daily.last.rainChance,78);
+      expect(liveResult.report?.daily.first.rainChance,isNull);
 
       // Within MET Norway Expires window -> served from cache even on forceRefresh
       final expiresResult = await onlineService.fetchWeather(

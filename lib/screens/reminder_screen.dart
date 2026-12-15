@@ -40,7 +40,7 @@ Future<void> transferReminders(
     }
     final picked = await FilePicker.pickFiles();
     if (picked.isEmpty || !context.mounted) return;
-    if (await picked.single.length() > 3000000) throw const FormatException();
+    if ((await picked.single.length() ?? 0) > 3000000) throw const FormatException();
     final data = utf8.decode(await picked.single.readAsBytes());
     if (!context.mounted) return;
     final count = ReminderStore.decode(data).length;

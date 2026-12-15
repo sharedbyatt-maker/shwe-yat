@@ -70,11 +70,9 @@ List<Alert> planAlerts(
       if (weekly) 'လာမယ့်အပတ်စာ ဟောစာတမ်းကို ကြည့်နိုင်ပါပြီ။',
     ];
     if (messages.isEmpty) continue;
-    final hour = birthdayToday || rain
-        ? 9
-        : eve
-        ? 18
-        : 19;
+    // A weather refresh must not cause a second non-personal alert
+    // for an evening event already included earlier in the day.
+    final hour = birthdayToday ? 9 : eve ? 18 : weekly ? 19 : 9;
     final at = DateTime(day.year, day.month, day.day, hour);
     if (at.isAfter(now))
       result.add((

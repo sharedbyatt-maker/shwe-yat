@@ -332,8 +332,9 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
       switch (outcome) {
         case RewardedAdOutcome.unlocked:
           setState(() => _yadayaUnlockedToday = true);
-          if (widget.adService.canRequestAds)
+          if (widget.adService.canRequestAds) {
             await widget.analytics.logYadayaUnlocked(_viewedSign.id);
+          }
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(

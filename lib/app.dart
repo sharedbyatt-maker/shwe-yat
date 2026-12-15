@@ -90,6 +90,7 @@ class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed && mounted && _ready) {
       setState(() {});
       _schedule();
+      if(_analytics is LocalAnalyticsService){_analytics.visit(DateTime.now());}
       _analytics.logEvent('session');
     }
   }

@@ -128,6 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     Text(
                       active?.name ?? 'ကိုယ်တိုင်',
+                      maxLines:2,overflow:TextOverflow.ellipsis,
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -151,7 +152,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     border: Border.all(
                       color: isDark
                           ? ShweYatColors.borderDark
-                          : ShweYatColors.goldMuted.withValues(alpha: 0.35),
+                          : ShweYatColors.goldMuted.withValues(alpha: 0.12),
                     ),
                   ),
                   child: Row(
@@ -436,7 +437,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       'ယနေ့ စိတ်ခွန်အား • ${horoscope.quote}',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: isDark
-                            ? ShweYatColors.goldMuted
+                            ? ShweYatColors.goldDark
                             : ShweYatColors.tealDeep,
                         fontWeight: FontWeight.w600,
                       ),

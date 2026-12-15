@@ -1,3 +1,4 @@
+import 'package:shwe_yat/services/analytics_service.dart';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -91,12 +92,13 @@ void main() {
       expect(prefs.getStringList('dream_bookmarks_v1'), isNull);
     });
 
-    test('logs zero-result queries locally in SharedPreferences', () async {
+    test('counts zero results without retaining search text', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       await service.logZeroResultQuery('အာကာသယာဉ်');
       await service.logZeroResultQuery('အာကာသယာဉ်');
-      final logged = await service.missingLogger.getLoggedQueries();
-      expect(logged['အာကာသယာဉ်'], 2);
+      final logged = await LocalAnalyticsService().getEventCounts();
+      expect(logged['dream_zero_result'], 2);
+      expect((await SharedPreferences.getInstance()).containsKey('missing_dream_queries_v1'),false);
     });
   });
 }

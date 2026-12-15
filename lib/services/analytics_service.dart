@@ -71,6 +71,10 @@ class LocalAnalyticsService extends AnalyticsService {
   Future<void> visit(DateTime now) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      // Retire the previous free-text telemetry on upgrade.
+      if (prefs.containsKey('missing_dream_queries_v1')) {
+        await prefs.remove('missing_dream_queries_v1');
+      }
       final today =
           DateTime.utc(now.year, now.month, now.day).millisecondsSinceEpoch ~/
           Duration.millisecondsPerDay;

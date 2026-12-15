@@ -9,6 +9,7 @@ class ShweYatColors {
   static const Color tealDeep = Color(0xFF0F5C5C);
   static const Color tealDark = Color(0xFF0A3F3F);
   static const Color goldMuted = Color(0xFFC89B3C);
+  static const Color goldDark = Color(0xFFD7B874);
   static const Color goldSoft = Color(0xFFF5EBD3);
   static const Color inkDark = Color(0xFF121818);
   static const Color cardDark = Color(0xFF1A2424);
@@ -66,16 +67,16 @@ class ShweYatTheme {
     }
 
     return base.copyWith(
-      headlineSmall: applyStyle(base.headlineSmall, color: primary, height: 1.4),
-      titleLarge: applyStyle(base.titleLarge, color: primary, height: 1.4),
+      headlineSmall: applyStyle(base.headlineSmall, color: primary, height: 1.45),
+      titleLarge: applyStyle(base.titleLarge, color: primary, height: 1.45),
       titleMedium: applyStyle(base.titleMedium, color: primary, height: 1.45),
       titleSmall: applyStyle(base.titleSmall, color: primary, height: 1.45),
       bodyLarge: applyStyle(base.bodyLarge, color: primary),
       bodyMedium: applyStyle(base.bodyMedium, color: secondary),
       bodySmall: applyStyle(base.bodySmall, color: secondary),
-      labelLarge: applyStyle(base.labelLarge, color: primary, height: 1.35),
-      labelMedium: applyStyle(base.labelMedium, color: secondary, height: 1.35),
-      labelSmall: applyStyle(base.labelSmall, color: secondary, height: 1.3),
+      labelLarge: applyStyle(base.labelLarge, color: primary, height: 1.45),
+      labelMedium: applyStyle(base.labelMedium, color: secondary, height: 1.45),
+      labelSmall: applyStyle(base.labelSmall, color: secondary, height: 1.45),
     );
   }
 
@@ -117,7 +118,7 @@ class ShweYatTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: ShweYatColors.borderLight),
+          side: BorderSide(color: ShweYatColors.textPrimaryLight.withValues(alpha:0.10)),
         ),
         margin: EdgeInsets.zero,
       ),
@@ -189,7 +190,7 @@ class ShweYatTheme {
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: ShweYatColors.borderDark),
+          side: BorderSide(color: ShweYatColors.textPrimaryDark.withValues(alpha:0.10)),
         ),
         margin: EdgeInsets.zero,
       ),

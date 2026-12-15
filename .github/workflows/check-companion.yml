@@ -15,9 +15,9 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: |
-          files="lib/app.dart lib/core/baydin/companion.dart lib/main.dart lib/models/user_profile.dart lib/models/weather_data.dart lib/screens/calendar_screen.dart lib/screens/diagnostics_screen.dart lib/screens/home_screen.dart lib/screens/horoscope_screen.dart lib/screens/main_shell.dart lib/screens/reminder_screen.dart lib/screens/settings_screen.dart lib/services/ad_service.dart lib/services/analytics_service.dart lib/services/crash_monitor_service.dart lib/services/notification_plan.dart lib/services/notification_service.dart lib/services/preferences_service.dart lib/services/reading_history.dart lib/services/reminders.dart lib/services/weather_service.dart lib/widgets/baydin/companion_view.dart lib/widgets/baydin/compatibility_view.dart lib/widgets/baydin/export.dart lib/widgets/compatibility_share_card_modal.dart test/companion_test.dart test/companion_widget_test.dart"
+          files="lib/app.dart lib/core/baydin/companion.dart lib/main.dart lib/models/user_profile.dart lib/models/weather_data.dart lib/screens/calendar_screen.dart lib/screens/diagnostics_screen.dart lib/screens/home_screen.dart lib/screens/horoscope_screen.dart lib/screens/main_shell.dart lib/screens/reminder_screen.dart lib/screens/settings_screen.dart lib/services/ad_service.dart lib/services/analytics_service.dart lib/services/crash_monitor_service.dart lib/services/missing_dream_logger.dart lib/services/notification_plan.dart lib/services/notification_service.dart lib/services/preferences_service.dart lib/services/reading_history.dart lib/services/reminders.dart lib/services/weather_service.dart lib/theme/app_theme.dart lib/widgets/baydin/companion_view.dart lib/widgets/baydin/compatibility_view.dart lib/widgets/baydin/export.dart lib/widgets/compatibility_share_card_modal.dart test/companion_test.dart test/companion_widget_test.dart test/dream_service_test.dart test/weather_service_test.dart"
           for f in $files; do if [ ! -f "$f" ]; then exit 1; fi; done
-          grep -rE 'class PlatformFile|Future<int> length' ~/.pub-cache/hosted/pub.dev/file_picker-13*/lib | head || true
+
           dart format $files
           dart fix --apply --code=curly_braces_in_flow_control_structures
           dart format $files
@@ -29,3 +29,22 @@ jobs:
       - run: flutter analyze
       - if: always()
         run: flutter test -r expanded
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: |
+          sed -i 's/Xmx1536m/Xmx4g/;s/MaxMetaspaceSize=512m/MaxMetaspaceSize=1g/' android/gradle.properties
+          flutter build appbundle --release --dart-define=SHWE_YAT_LIVE_ADS=true
+          unzip -tq build/app/outputs/bundle/release/app-release.aab
