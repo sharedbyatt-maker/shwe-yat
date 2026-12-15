@@ -1,0 +1,71 @@
+name: Verify Play release
+on:
+  push:
+    branches: [codex/verify-play-1]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: flutter pub get
+      - run: |
+          sed -i 's/-Xmx1536m/-Xmx4g/;s/MaxMetaspaceSize=512m/MaxMetaspaceSize=1g/' android/gradle.properties
+          flutter build appbundle --release --no-pub --dart-define=SHWE_YAT_LIVE_ADS=true
+          mkdir -p output
+          cp build/app/outputs/bundle/release/*.aab output/unsigned.aab
+          sha256sum output/unsigned.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-bundle
+          path: output/unsigned.aab
+          retention-days: 1
+          compression-level: 0
+      - name: Validate bundle and packaging
+        run: |
+          curl -fLsS --retry 3 https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o bt.jar
+          java -jar bt.jar validate --bundle=output/unsigned.aab
+          java -jar bt.jar dump manifest --bundle=output/unsigned.aab > output/manifest.xml
+          java -jar bt.jar dump config --bundle=output/unsigned.aab > output/config.json
+          grep -E 'targetSdk|versionCode|ca-app-pub' output/manifest.xml
+          grep -i alignment output/config.json
+          java -jar bt.jar build-apks --bundle=output/unsigned.aab --mode=universal --output=universal.apks
+          unzip -q universal.apks universal.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/zipalign" -c -P 16 -v 4 universal.apk | tail -1
+          "$tools/zipalign" -c -P 16 4 universal.apk
+          "$tools/aapt" dump badging universal.apk | grep -E '^(package:|application-label:|targetSdkVersion:|native-code:)'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: audit
+          path: |
+            output/*.xml
+            output/*.json
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - if: always()
+        run: flutter test --reporter expanded

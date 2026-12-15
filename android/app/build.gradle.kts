@@ -1,4 +1,5 @@
 import java.util.Base64
+import java.util.Properties
 
 plugins {
     id("com.android.application")
@@ -12,6 +13,14 @@ val liveAds = providers.gradleProperty("dart-defines").orNull.orEmpty()
     .split(",")
     .any { String(Base64.getDecoder().decode(it), Charsets.UTF_8) == "SHWE_YAT_LIVE_ADS=true" }
 
+// CI may build an unsigned live bundle for signing on a separate host.
+// Never fall back to the debug key for a live-ads release.
+val uploadProperties = Properties()
+val uploadConfig = rootProject.file("key.properties")
+if (uploadConfig.isFile) {
+    uploadConfig.inputStream().use { uploadProperties.load(it) }
+}
+
 android {
     namespace = "com.sharedbyatt.shwe_yat"
     compileSdk = 37
@@ -24,7 +33,6 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
         applicationId = "com.sharedbyatt.shwe_yat"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -39,14 +47,30 @@ android {
         manifestPlaceholders["shweYatAdMobAppId"] = "ca-app-pub-3940256099942544~3347511713"
     }
 
+    signingConfigs {
+        if (uploadConfig.isFile) {
+            create("upload") {
+                fun required(name: String) = requireNotNull(uploadProperties.getProperty(name)) {
+                    "Missing $name in android/key.properties"
+                }
+                storeFile = rootProject.file(required("storeFile"))
+                storePassword = required("storePassword")
+                keyAlias = required("keyAlias")
+                keyPassword = required("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             if (liveAds) {
                 manifestPlaceholders["shweYatAdMobAppId"] = "ca-app-pub-7351657203026829~4454115162"
             }
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = when {
+                !liveAds -> signingConfigs.getByName("debug")
+                uploadConfig.isFile -> signingConfigs.getByName("upload")
+                else -> null
+            }
         }
     }
 }

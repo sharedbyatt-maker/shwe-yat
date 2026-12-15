@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:material_ui/material_ui.dart';
+import 'package:shwe_yat/widgets/adaptive_banner_ad.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shwe_yat/app.dart';
@@ -46,6 +48,18 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(BrandEmblem), findsOneWidget);
+
+    final banner = find.byType(AdaptiveBannerAdWidget);
+    expect(banner, findsOneWidget);
+    expect(tester.getTopLeft(banner).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byType(IndexedStack).first).dy));
+    expect(tester.getSize(banner).height, 0);
+    await tester.binding.setSurfaceSize(const Size(640, 400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpAndSettle();
+    expect(banner, findsNothing);
+    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
     // 4-tab Bottom Navigation labels
     expect(find.text('ယနေ့'), findsOneWidget);
