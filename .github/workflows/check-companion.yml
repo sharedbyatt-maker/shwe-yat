@@ -15,7 +15,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: |
-          files="lib/core/baydin/companion.dart lib/widgets/baydin/companion_view.dart"
+          files="lib/core/baydin/companion.dart lib/screens/reminder_screen.dart lib/services/reminders.dart lib/widgets/baydin/companion_view.dart"
           for f in $files; do if [ ! -f "$f" ]; then exit 1; fi; done
           dart format $files 
           zip formatted.zip pubspec.lock $files
