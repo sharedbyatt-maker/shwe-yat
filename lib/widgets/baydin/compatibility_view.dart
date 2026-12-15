@@ -1,3 +1,4 @@
+import '../../core/baydin/companion.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/baydin/baydin_engine.dart';
@@ -33,6 +34,7 @@ class _CompatibilityViewState extends State<CompatibilityView> {
     setState(() => _checking = true);
     await widget.ads.naturalBreak();
     if (!mounted) return;
+    widget.analytics.logEvent('compatibility');
     widget.ads.completedAction();
     setState(() {
       _shown = true;
@@ -177,6 +179,7 @@ class _CompatibilityViewState extends State<CompatibilityView> {
                   ],
                 ),
                 const SizedBox(height: 8),
+ Text('နှစ်ဦးကြား လိုက်ဖက်မှု • ${report.percent}%',style:const TextStyle(color:ShweYatColors.goldSoft,fontSize:18,height:1.55)),
                 Text(
                   report.sharedAdviceMm,
                   style: TextStyle(
@@ -214,19 +217,16 @@ class _CompatibilityViewState extends State<CompatibilityView> {
 
           const SizedBox(height: 14),
 
-          // Love / Marriage Compatibility Card (ဓမ္မာ-သောက-အင်းဝ-ရာဇာ)
-          _CompatDetailCard(
-            icon: Icons.favorite_outline_rounded,
-            title: 'အချစ်ရေး / အိမ်ထောင်ရေး (ဓမ္မာ-သောက-အင်းဝ-ရာဇာ)',
-            badge: report.loveBadgeMm,
-            score: report.loveScore,
-            body: report.loveSummaryMm,
-            isDark: isDark,
-          ),
-
-          const SizedBox(height: 10),
-
-          // Friendship / Business Compatibility Card (အတွင်းမိတ် / အတွင်းရန်)
+Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+ for(final e in report.sections.entries)...[
+ Text(e.key,style:theme.textTheme.titleSmall),
+ const SizedBox(height:6),
+ Text(e.value,style:theme.textTheme.bodyMedium?.copyWith(height:1.55)),
+ const SizedBox(height:16),
+ ],
+ ]))),
+ const SizedBox(height:10),
+           // Friendship / Business Compatibility Card (အတွင်းမိတ် / အတွင်းရန်)
           _CompatDetailCard(
             icon: Icons.handshake_outlined,
             title: 'မိတ်ဆွေ / စီးပွားဖက် (အတွင်းမိတ် • အတွင်းရန်)',

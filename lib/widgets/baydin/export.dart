@@ -1,3 +1,4 @@
+import '../../services/analytics_service.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -58,6 +59,7 @@ Future<void> exportPng(BuildContext context, GlobalKey boundaryKey) async {
       '${folder.path}/shwe_yat_${DateTime.now().microsecondsSinceEpoch}.png',
     );
     await file.writeAsBytes(bytes.buffer.asUint8List());
+    await LocalAnalyticsService().logEvent('share_card_exported');
     if (context.mounted) {
       await SharePlus.instance.share(
         ShareParams(

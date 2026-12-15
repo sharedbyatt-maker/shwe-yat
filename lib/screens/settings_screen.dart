@@ -194,7 +194,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   value: _profile.dailyHoroscopeReminder,
                   activeThumbColor: accentColor,
                   title: const Text(
-                    'နေ့စဉ် ဟောစာတမ်း သတိပေးချက်',
+                    'မနက်ခင်း နေ့စဉ်အကျဉ်းချုပ်',
                     style:
                         TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
@@ -271,7 +271,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     _update(_profile.copyWith(weeklyHoroscopeReminder: enabled));
                   },
                 ),
-              ],
+const Divider(height:1),
+ SwitchListTile(title:const Text('မိုးရွာနိုင်ခြေ ၇၀% နှင့်အထက်'),value:_profile.rainAlert,onChanged:(enabled)async{
+ if(enabled)await widget.onRequestNotificationPermission();
+ if(mounted)_update(_profile.copyWith(rainAlert:enabled));
+ }),
+ const Divider(height:1),
+ SwitchListTile(title:const Text('မွေးနေ့ဆုတောင်း'),value:_profile.birthdayGreeting,onChanged:(enabled)async{
+ if(enabled)await widget.onRequestNotificationPermission();
+ if(mounted)_update(_profile.copyWith(birthdayGreeting:enabled));
+ }),
+ const Divider(height:1),
+ SwitchListTile(title:const Text('ကိုယ်ပိုင်သတိပေးချက်များ'),value:_profile.personalReminders,onChanged:(enabled)async{
+ if(enabled)await widget.onRequestNotificationPermission();
+ if(mounted)_update(_profile.copyWith(personalReminders:enabled));
+ }),
+               ],
             ),
           ),
 
@@ -412,7 +427,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    'ဗားရှင်း 1.0.0',
+                    'ဗားရှင်း 1.1.0',
                     style: theme.textTheme.bodySmall,
                   ),
                 ),

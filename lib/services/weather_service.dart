@@ -91,7 +91,7 @@ class WeatherService {
   Future<WeatherFetchResult> _performFetch(CityPreset city) async {
     final uri = Uri.https(
       'api.met.no',
-      '/weatherapi/locationforecast/2.0/compact',
+      '/weatherapi/locationforecast/2.0/complete',
       <String, String>{
         'lat': city.latitude.toStringAsFixed(4),
         'lon': city.longitude.toStringAsFixed(4),
@@ -213,6 +213,10 @@ class WeatherService {
         ),
       );
       bucket.addTemp(temp);
+      final chance=(next1h?['details'] as Map?)?['probability_of_precipitation']??(next6h?['details'] as Map?)?['probability_of_precipitation'];
+      if(chance is num && chance>=0 && chance<=100 && chance>(bucket.chance??-1) && (wmoCode<71||wmoCode>77) && wmoCode!=85&&wmoCode!=86){
+       bucket.chance=chance.toDouble();
+      }
       bucket.addWeather(wmoCode, precipAmount, hour: cityLocal.hour);
     }
 
@@ -228,7 +232,7 @@ class WeatherService {
         weatherCode: b.representativeCode,
         tempMax: b.maxTemp ?? temperature,
         tempMin: b.minTemp ?? temperature,
-        precipitationMm: b.maxPrecipMm,
+        rainChance:b.chance,precipitationMm: b.maxPrecipMm,
       );
     }).toList();
 
@@ -249,6 +253,7 @@ class _DailyAccumulator {
   _DailyAccumulator({required this.date});
 
   final DateTime date;
+  double? chance;
   double? minTemp;
   double? maxTemp;
   double maxPrecipMm = 0.0;

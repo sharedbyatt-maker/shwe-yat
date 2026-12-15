@@ -1,3 +1,4 @@
+import '../widgets/baydin/companion_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -66,11 +67,11 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
     with WidgetsBindingObserver {
   late MyanmarSign _viewedSign;
   ReadingHistory get _history => widget.horoscopeService.history;
-  ReadingProfile? _selected;
+  ReadingProfile? get _selected=>_history.active;
 
   void _select(ReadingProfile? person) {
     setState(() {
-      _selected = person;
+      _history.active = person;
       _viewedSign = person?.sign ?? widget.profile.sign;
     });
   }
@@ -138,7 +139,9 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
     if (_opening) return;
     _opening = true;
     try {
-      final store = BaydinStore(await SharedPreferences.getInstance());
+      final prefs=await SharedPreferences.getInstance();
+      final store=BaydinStore(prefs);
+      widget.analytics.logEvent(const ['sticks','numbers','wallpaper','chants','finder','yearly'][index]);
       if (!mounted) return;
       final sign = _selected?.sign ?? widget.profile.sign;
       final ads = widget.adService;
@@ -146,7 +149,8 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
         0 => FortuneScreen(_selected?.id ?? 'self', store, ads),
         1 => NumberScreen(sign, ads),
         2 => WallpaperScreen(sign, ads),
-        _ => ChantScreen(store),
+        3 => ChantScreen(store),
+ _=>CompanionView(sign,_selected?.id??'self',ads,prefs,yearly:index==5),
       };
       ads.completedAction();
       await Navigator.of(context).push<void>(
@@ -166,12 +170,14 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
       (Icons.numbers, 'ဖုန်း / ယာဉ်နံပါတ်'),
       (Icons.wallpaper, 'ကံပွင့် Wallpaper'),
       (Icons.menu_book_outlined, 'ဂါထာတော်များ'),
+ (Icons.event_available_outlined,'ရက်ကောင်းရွေးစက်'),
+ (Icons.date_range_outlined,'လစဉ် / နှစ်စဉ်'),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('ဗေဒင်ကိရိယာများ', style: Theme.of(context).textTheme.titleMedium),
-        for (final start in [0, 2])
+        for (final start in [0, 2, 4])
           IntrinsicHeight(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -247,7 +253,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _viewedSign = widget.profile.sign;
+    _viewedSign = _selected?.sign??widget.profile.sign;
     if (widget.active) _visit();
     if (widget.externalSubTab != null) {
       _subTab = widget.externalSubTab!;
@@ -285,7 +291,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
       _loadDailyUnlockState();
     }
     if (_selected == null && oldWidget.profile.sign != widget.profile.sign) {
-      _viewedSign = widget.profile.sign;
+      _viewedSign = _selected?.sign??widget.profile.sign;
     }
     if (widget.externalSubTabToken != oldWidget.externalSubTabToken &&
         widget.externalSubTab != null) {
@@ -303,7 +309,7 @@ class _HoroscopeScreenState extends State<HoroscopeScreen>
       switch (outcome) {
         case RewardedAdOutcome.unlocked:
           setState(() => _yadayaUnlockedToday = true);
-          await widget.analytics.logYadayaUnlocked(_viewedSign.id);
+          if(widget.adService.canRequestAds)await widget.analytics.logYadayaUnlocked(_viewedSign.id);
           if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(

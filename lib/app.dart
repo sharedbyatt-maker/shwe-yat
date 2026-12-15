@@ -1,3 +1,5 @@
+import 'screens/reminder_screen.dart';
+import 'services/reminders.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'models/earthquake_event.dart';
@@ -71,7 +73,24 @@ class ShweYatApp extends StatefulWidget {
   State<ShweYatApp> createState() => _ShweYatAppState();
 }
 
-class _ShweYatAppState extends State<ShweYatApp> {
+class _ShweYatAppState extends State<ShweYatApp> with WidgetsBindingObserver {
+ final _reminders=ReminderStore();
+ void _schedule(){
+ final profile=_profile;
+ if(profile==null||!profile.onboardingCompleted)return;
+ _notifications.reminders=_reminders.items;
+ _notifications.forecast=_weather;
+ _notifications.syncSchedules(profile);
+ }
+ @override
+ void didChangeAppLifecycleState(AppLifecycleState state){
+ if(state==AppLifecycleState.resumed&&mounted&&_ready){
+ setState((){});
+ _schedule();
+ _analytics.logEvent('session');
+ }
+ }
+
   final PreferencesService _prefs = PreferencesService();
   late final AnalyticsService _analytics;
   late final HolidayService _holidayService;
@@ -108,11 +127,18 @@ class _ShweYatAppState extends State<ShweYatApp> {
     _widgetSync = widget.homeWidgetSyncService ?? const HomeWidgetSyncService();
     _notifications = widget.notificationService ?? NotificationService();
     _adService = widget.adService ?? AdService();
+    WidgetsBinding.instance.addObserver(this);
+    _reminders.addListener(_schedule);
+    _analytics.logEvent('app_open');
+    if(_analytics is LocalAnalyticsService) (_analytics as LocalAnalyticsService).visit(DateTime.now());
+    _analytics.logEvent('session');
     _bootstrap();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _reminders.dispose();
     if (widget.adService == null) {
       _adService.dispose();
     }
@@ -122,7 +148,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
   void _routeNotificationPayload(String payload) {
     int? targetTab;
     HoroscopeSubTab? targetSubTab;
-    if (payload == NotificationService.payloadHoroscope) {
+    if(payload=='home'){targetTab=0;}else if (payload == NotificationService.payloadHoroscope) {
       targetTab = 2;
       targetSubTab = HoroscopeSubTab.today;
     } else if (payload == NotificationService.payloadWeeklyHoroscope) {
@@ -158,6 +184,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
 
     // Wrap each asset loader individually so one bad JSON never freezes startup.
     await Future.wait<void>([
+      _reminders.load().catchError((_){ }),
       _holidayService.load().catchError((_) {}),
       _horoscopeService.history.load().catchError((_) {}),
       _horoscopeService.load().catchError((_) {}),
@@ -186,7 +213,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
     // Sync Android 4x2 Home Screen Widget & local timezone notifications.
     await _widgetSync.sync(city: profile.city, weather: cachedWeather);
     if (profile.onboardingCompleted) {
-      await _notifications.syncSchedules(profile);
+      _schedule();
     }
 
     if (widget.enableNetworkOnBoot) {
@@ -229,6 +256,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
       _weatherOfflineFallback = result.isOfflineFallback;
     });
 
+    _schedule();
     await _widgetSync.sync(city: city, weather: result.report);
   }
 
@@ -253,7 +281,9 @@ class _ShweYatAppState extends State<ShweYatApp> {
       await _notifications.requestPermissions();
     }
 
-    final notificationPrefsChanged = justFinishedOnboarding ||
+    final notificationPrefsChanged = justFinishedOnboarding || cityChanged ||
+ previous?.birthdayGreeting!=updated.birthdayGreeting||previous?.birthDate!=updated.birthDate||
+ previous?.personalReminders!=updated.personalReminders||previous?.rainAlert!=updated.rainAlert||
         previous?.dailyHoroscopeReminder != updated.dailyHoroscopeReminder ||
         previous?.morningReminderHour != updated.morningReminderHour ||
         previous?.morningReminderMinute != updated.morningReminderMinute ||
@@ -261,7 +291,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
         previous?.weeklyHoroscopeReminder != updated.weeklyHoroscopeReminder;
 
     if (notificationPrefsChanged && updated.onboardingCompleted) {
-      await _notifications.syncSchedules(updated);
+      _schedule();
     }
 
     if (cityChanged || justFinishedOnboarding) {
@@ -285,6 +315,11 @@ class _ShweYatAppState extends State<ShweYatApp> {
     if (!await prefs.clear()) {
       throw StateError('Unable to clear local preferences');
     }
+    _reminders.removeListener(_schedule);
+    _reminders.reset();
+    _reminders.addListener(_schedule);
+    _notifications.reminders=const [];
+    _notifications.forecast=null;
     _horoscopeService.history.resetInMemory();
     _adService.resetLocalState();
     _dreamService.resetInMemoryState();
@@ -329,6 +364,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
     final profile = _profile;
 
     return MaterialApp(
+      builder:(context,child)=>ReminderScope(store:_reminders,child:child!),
       title: 'Shwe Yat',
       scrollBehavior: const ShweYatScrollBehavior(),
       debugShowCheckedModeBanner: false,

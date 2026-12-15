@@ -1,3 +1,4 @@
+import 'reminder_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
 import '../core/myanmar_calendar/myanmar_date.dart';
@@ -91,6 +92,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
     // Sun = 0, Mon = 1, ..., Sat = 6
     final leadingEmpty = _visibleMonth.weekday % 7;
+    final reminders=ReminderScope.of(context);
     final selectedMm = MyanmarCalendarEngine.fromGregorian(_selectedDate);
     final selectedMmHoliday =
         widget.holidayService.getMyanmarHoliday(_selectedDate);
@@ -275,7 +277,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
               crossAxisCount: 7,
               crossAxisSpacing: 4,
               mainAxisSpacing: 4,
-              childAspectRatio: 0.86,
+              mainAxisExtent: 62,
             ),
             itemCount: leadingEmpty + daysInMonth,
             itemBuilder: (context, index) {
@@ -344,7 +346,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          height: 1.1,
+                          height: 1.5,
                           color: dayNumberColor,
                         ),
                       ),
@@ -355,7 +357,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                           mmDay.shortLunarLabelMm,
                           style: TextStyle(
                             fontSize: 9.5,
-                            height: 1.1,
+                            height: 1.5,
                             color: lunarColor,
                           ),
                         ),
@@ -366,7 +368,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if (mmDay.isSabbath)
+                            if((reminders?.count(gDate)??0)>0)
+ Tooltip(message:'ကိုယ်ပိုင်သတိပေးချက်',child:_CellDot(color:isSelected?Colors.white:theme.colorScheme.primary)),
+ if (mmDay.isSabbath)
                               const _CellDot(color: ShweYatColors.goldMuted),
                             if (mmDay.isYatyaza)
                               _CellDot(
@@ -388,6 +392,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
 
           const SizedBox(height: 16),
 
+          ReminderLink(_selectedDate),
           // Selected Day Detail Card
           Card(
             child: Padding(

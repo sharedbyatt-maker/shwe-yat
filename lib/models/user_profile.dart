@@ -248,6 +248,9 @@ class UserProfile {
     this.morningReminderMinute = 0,
     this.sabbathEveReminder = true,
     this.weeklyHoroscopeReminder = true,
+    this.personalReminders = true,
+    this.birthdayGreeting = true,
+    this.rainAlert = true,
   });
 
   final bool onboardingCompleted;
@@ -261,6 +264,9 @@ class UserProfile {
   final int morningReminderMinute;
   final bool sabbathEveReminder;
   final bool weeklyHoroscopeReminder;
+    final bool personalReminders;
+    final bool birthdayGreeting;
+    final bool rainAlert;
 
   bool get isDarkMode => themeMode == AppThemeMode.dark;
 
@@ -276,6 +282,9 @@ class UserProfile {
     int? morningReminderMinute,
     bool? sabbathEveReminder,
     bool? weeklyHoroscopeReminder,
+    bool? personalReminders,
+    bool? birthdayGreeting,
+    bool? rainAlert,
   }) {
     return UserProfile(
       onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
@@ -292,6 +301,9 @@ class UserProfile {
       sabbathEveReminder: sabbathEveReminder ?? this.sabbathEveReminder,
       weeklyHoroscopeReminder:
           weeklyHoroscopeReminder ?? this.weeklyHoroscopeReminder,
+    personalReminders: personalReminders ?? this.personalReminders,
+    birthdayGreeting: birthdayGreeting ?? this.birthdayGreeting,
+    rainAlert: rainAlert ?? this.rainAlert,
     );
   }
 }

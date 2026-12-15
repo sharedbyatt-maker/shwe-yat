@@ -89,14 +89,16 @@ class DailyForecast {
     required this.weatherCode,
     required this.tempMax,
     required this.tempMin,
-    this.precipitationMm = 0.0,
+    this.rainChance,this.precipitationMm = 0.0,
   });
 
   final DateTime date;
   final int weatherCode;
   final double tempMax;
   final double tempMin;
-  final double precipitationMm;
+  final double? rainChance;
+ bool get rainy=>precipitationMm>0 || (rainChance??0)>=50 || (weatherCode>=51&&weatherCode<=67)|| (weatherCode>=80&&weatherCode<=82)||weatherCode>=95;
+ final double precipitationMm;
 
   WmoWeatherInfo get info => WmoWeatherInfo.fromCode(weatherCode);
 
@@ -107,7 +109,7 @@ class DailyForecast {
         'weatherCode': weatherCode,
         'tempMax': tempMax,
         'tempMin': tempMin,
-        'precipitationMm': precipitationMm,
+        'rainChance':rainChance,'precipitationMm': precipitationMm,
       };
 
   static DailyForecast fromJson(Map<String, dynamic> json) {
@@ -116,7 +118,7 @@ class DailyForecast {
       weatherCode: (json['weatherCode'] as num?)?.toInt() ?? 0,
       tempMax: (json['tempMax'] as num?)?.toDouble() ?? 0,
       tempMin: (json['tempMin'] as num?)?.toDouble() ?? 0,
-      precipitationMm: (json['precipitationMm'] as num?)?.toDouble() ?? 0.0,
+      rainChance:(json['rainChance'] as num?)?.toDouble(),precipitationMm: (json['precipitationMm'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }
@@ -167,7 +169,12 @@ class WeatherReport {
     return daily.where((d) => !d.dateOnly.isBefore(today)).toList();
   }
 
-  bool isOutdated([DateTime? now]) {
+  DailyForecast? todayForecast(DateTime now){
+ if(isOutdated(now))return null;
+ return daily.where((d)=>d.dateOnly==cityLocalToday(now)).firstOrNull;
+ }
+
+ bool isOutdated([DateTime? now]) {
     final current = now ?? DateTime.now();
     return current.difference(fetchedAt) > const Duration(hours: 24);
   }

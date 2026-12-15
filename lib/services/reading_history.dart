@@ -47,6 +47,7 @@ class ReadingHistory {
   static const maxExtras = 4;
   static const _peopleKey = 'horoscope_people_v1';
   static const _streakKey = 'horoscope_streak_v1';
+  ReadingProfile? active;
   final List<ReadingProfile> _people = [];
   List<ReadingProfile> get people => List.unmodifiable(_people);
   SharedPreferences? _prefs;
@@ -57,6 +58,7 @@ class ReadingHistory {
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     _prefs = prefs;
+    active=null;
     _people.clear();
     final stored = prefs.getStringList(_peopleKey) ?? <String>[];
     bool migrated = false;
@@ -91,6 +93,11 @@ class ReadingHistory {
     if (index < 0) return false;
     _people.removeAt(index);
     if (await _save()) {
+      if(active==person)active=null;
+      await _prefs?.remove('annual_${person.id}');
+      for(var month=1;month<=12;month++){
+      await _prefs?.remove('finder_${person.id}_$month');
+      }
       await _prefs?.remove('fortune_v1_${person.id}');
       return true;
     }
@@ -129,6 +136,7 @@ class ReadingHistory {
   }
 
   void resetInMemory() {
+    active=null;
     _people.clear();
     _lastDay = null;
     _count = 0;

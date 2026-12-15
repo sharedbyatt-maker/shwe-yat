@@ -1,3 +1,5 @@
+import 'reminder_screen.dart';
+import '../widgets/baydin/export.dart';
 import 'package:material_ui/material_ui.dart';
 import '../core/myanmar_calendar/myanmar_calendar_engine.dart';
 import '../core/myanmar_calendar/myanmar_date.dart';
@@ -99,8 +101,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final isDark = theme.brightness == Brightness.dark;
     final todayMm = MyanmarCalendarEngine.fromGregorian(now);
     final nextSabbath = MyanmarCalendarEngine.nextSabbath(now);
+    final active=widget.horoscopeService.history.active;
+    final sign=active?.sign??widget.profile.sign;
     final horoscope =
-        widget.horoscopeService.getDailyHoroscope(widget.profile.sign, now);
+        widget.horoscopeService.getDailyHoroscope(sign, now);
 
     final gregorianLabel =
         '${now.year} ${MyanmarCalendarEngine.gregorianMonthNameMm(now.month)} ${MyanmarDate.toMyanmarDigits(now.day)} ရက်';
@@ -122,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: theme.textTheme.labelMedium,
                     ),
                     Text(
-                      'Shwe Yat',
+                      active?.name??'ကိုယ်တိုင်',
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -153,7 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       const BrandEmblem(18),
                       const SizedBox(width: 5),
                       Text(
-                        widget.profile.sign.nameMm,
+                        sign.nameMm,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -351,6 +355,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
           const SizedBox(height: 12),
 
+          ReminderLink(now,today:true),
           // Myanmar Region Earthquake Alert Banner / Calm Strip
           _EarthquakeEntryCard(
             snapshot: widget.earthquakeSnapshot,
@@ -381,35 +386,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          '• ${widget.profile.sign.fullNameMm}',
+                          '• ${sign.fullNameMm}',
                           style: theme.textTheme.bodySmall,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: List<Widget>.generate(5, (i) {
-                          final filled = i < horoscope.starRating;
-                          return Icon(
-                            Icons.star_rounded,
-                            size: 14,
-                            color: filled
-                                ? ShweYatColors.goldMuted
-                                : ShweYatColors.goldMuted
-                                    .withValues(alpha: 0.25),
-                          );
-                        }),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    horoscope.summary,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurface,
-                    ),
-                  ),
-                  if (horoscope.quote.isNotEmpty) ...[
+ Text('${(horoscope.scores.values.fold<int>(0,(a,b)=>a+b)/4).round()}%',style:theme.textTheme.titleLarge),
+ ],),
+ const SizedBox(height:10),
+ for(final e in const {'work':'အလုပ်','money':'ငွေကြေး','love':'အချစ်'}.entries)
+ Padding(padding:const EdgeInsets.symmetric(vertical:4),child:Row(children:[
+ SizedBox(width:78,child:Text(e.value,style:theme.textTheme.bodySmall)),
+ Expanded(child:LinearProgressIndicator(value:(horoscope.scores[e.key]??0)/100,borderRadius:BorderRadius.circular(6))),
+ const SizedBox(width:12),Text('${horoscope.scores[e.key]}%'),
+ ])),
+                   if (horoscope.quote.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(
                       'ယနေ့ စိတ်ခွန်အား • ${horoscope.quote}',
@@ -420,46 +411,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ],
                   const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 9,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isDark
-                          ? const Color(0xFF223030)
-                          : ShweYatColors.cream,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 14,
-                          height: 14,
-                          decoration: BoxDecoration(
-                            color: horoscope.luckyColor,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isDark
-                                  ? Colors.white24
-                                  : Colors.black.withValues(alpha: 0.15),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'ကံကောင်းအရောင်: ${horoscope.luckyColorNameMm}',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurface,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
+Wrap(spacing:8,runSpacing:4,children:[
+ Chip(avatar:CircleAvatar(backgroundColor:horoscope.luckyColor),label:Text(horoscope.luckyColorNameMm)),
+ Chip(avatar:const Icon(Icons.schedule,size:16),label:Text(horoscope.luckyTime)),
+ ]),
+ const Disclaimer(),
+                   const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
@@ -662,7 +619,7 @@ class _WeatherStripCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     if (weather != null) ...[
                       Text(
-                        weather!.precipitationMm > 0
+                        weather!.todayForecast(DateTime.now())?.rainy==true?'${info!.labelMm} • ယနေ့ မိုးရွာနိုင်ပါတယ်':weather!.precipitationMm > 0
                             ? '${info!.labelMm} • မိုးရေချိန် ${weather!.precipitationMm.toStringAsFixed(1)} mm'
                             : info!.labelMm,
                         style: theme.textTheme.bodySmall,

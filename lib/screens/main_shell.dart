@@ -137,6 +137,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   void _selectTab(int idx) {
     if (idx == _tabIndex) return;
+    widget.analytics.logEvent(const ['home','calendar','baydin','dreams'][idx]);
     setState(() => _tabIndex = idx);
     if (idx == 2) {
       widget.analytics.logHoroscopeViewed(widget.profile.sign.id);

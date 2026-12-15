@@ -70,11 +70,17 @@ class PreferencesService {
       morningReminderMinute: morningMinute,
       sabbathEveReminder: sabbathEveReminder,
       weeklyHoroscopeReminder: weeklyHoroscopeReminder,
+      personalReminders: prefs.getBool('personalReminders') ?? true,
+      birthdayGreeting: prefs.getBool('birthdayGreeting') ?? true,
+      rainAlert: prefs.getBool('rainAlert') ?? true,
     );
   }
 
   Future<void> saveProfile(UserProfile profile) async {
     final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('rainAlert',profile.rainAlert);
+    await prefs.setBool('birthdayGreeting',profile.birthdayGreeting);
+    await prefs.setBool('personalReminders',profile.personalReminders);
     await prefs.setBool(_keyOnboardingCompleted, profile.onboardingCompleted);
     if (profile.birthDate != null) {
       await prefs.setString(
