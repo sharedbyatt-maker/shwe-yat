@@ -8,7 +8,7 @@ void main() {
       children: const [SizedBox(height: 1800)],
     ),
     'SingleChildScrollView': () => const SingleChildScrollView(
-      child: SizedBox(height: 1800),
+      child: SizedBox(width: double.infinity, height: 1800),
     ),
     'CustomScrollView': () => const CustomScrollView(
       slivers: [SliverToBoxAdapter(child: SizedBox(height: 1800))],
