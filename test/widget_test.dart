@@ -42,6 +42,10 @@ void main() {
 
     expect(find.byType(BrandEmblem), findsOneWidget);
     expect(find.text('Shwe Yat'), findsOneWidget);
+    expect(
+      ScrollConfiguration.of(tester.element(find.byType(BrandEmblem))),
+      isA<ShweYatScrollBehavior>(),
+    );
     expect(find.text('စတင်အသုံးပြုမည်'), findsOneWidget);
 
     await tester.tap(find.text('စတင်အသုံးပြုမည်'));
