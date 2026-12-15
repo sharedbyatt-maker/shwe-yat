@@ -1,0 +1,28 @@
+name: Companion preflight
+on: [push]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: |
+          files="lib/core/baydin/companion.dart lib/widgets/baydin/companion_view.dart"
+          for f in $files; do if [ ! -f "$f" ]; then exit 1; fi; done
+          dart format $files 
+          zip formatted.zip pubspec.lock $files
+      - uses: actions/upload-artifact@v4
+        with:
+          name: formatted
+          path: formatted.zip
+      - run: flutter analyze
+      - if: always()
+        run: flutter test -r expanded
