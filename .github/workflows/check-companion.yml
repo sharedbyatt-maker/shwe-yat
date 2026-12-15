@@ -13,12 +13,11 @@ jobs:
         with:
           channel: stable
           cache: true
-          cache-key: flutter-companion-:os:-:channel:-:version:-:arch:
       - run: flutter pub get
       - run: |
           files="lib/app.dart lib/core/baydin/companion.dart lib/main.dart lib/models/user_profile.dart lib/models/weather_data.dart lib/screens/calendar_screen.dart lib/screens/diagnostics_screen.dart lib/screens/home_screen.dart lib/screens/horoscope_screen.dart lib/screens/main_shell.dart lib/screens/reminder_screen.dart lib/screens/settings_screen.dart lib/services/ad_service.dart lib/services/analytics_service.dart lib/services/crash_monitor_service.dart lib/services/notification_plan.dart lib/services/notification_service.dart lib/services/preferences_service.dart lib/services/reading_history.dart lib/services/reminders.dart lib/services/weather_service.dart lib/widgets/baydin/companion_view.dart lib/widgets/baydin/compatibility_view.dart lib/widgets/baydin/export.dart lib/widgets/compatibility_share_card_modal.dart test/companion_test.dart test/companion_widget_test.dart"
           for f in $files; do if [ ! -f "$f" ]; then exit 1; fi; done
-          grep -nE 'readAsBytes|class PlatformFile|pickFiles\(' $(find ~/.pub-cache/hosted/pub.dev/file_picker-13*/lib -name '*.dart') | head -30 || true
+          grep -rE 'class PlatformFile|Future<int> length' ~/.pub-cache/hosted/pub.dev/file_picker-13*/lib | head || true
           dart format $files
           dart fix --apply --code=curly_braces_in_flow_control_structures
           dart format $files
