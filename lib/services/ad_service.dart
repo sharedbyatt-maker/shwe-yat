@@ -39,7 +39,7 @@ class AdService extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       return prefs.getString(_yadayaUnlockedDateKey) == _todayKey(now);
-    } catch (_) {
+    } catch (e) {debugPrint('PROBE error $e');
       return false;
     }
   }
@@ -50,7 +50,7 @@ class AdService extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_yadayaUnlockedDateKey, _todayKey(now));
-    } catch (_) {
+    } catch (e) {debugPrint('PROBE error $e');
       // Ignore storage errors.
     }
   }
@@ -73,7 +73,7 @@ class AdService extends ChangeNotifier {
         () async {
           try {
             await ConsentForm.loadAndShowConsentFormIfRequired((_) => finish());
-          } catch (_) {
+          } catch (e) {debugPrint('PROBE error $e');
             finish();
           }
         },
@@ -81,7 +81,7 @@ class AdService extends ChangeNotifier {
       );
       await done.future;
       if (!_disposed) await _refreshConsent();
-    } catch (_) {
+    } catch (e) {debugPrint('PROBE error $e');
       _invalidate();
     }
   }
@@ -126,7 +126,7 @@ class AdService extends ChangeNotifier {
       });
       await done.future;
       if (!_disposed) await _refreshConsent();
-    } catch (_) {
+    } catch (e) {debugPrint('PROBE error $e');
       _invalidate();
     } finally {
       _privacy = false;
@@ -155,10 +155,12 @@ class AdService extends ChangeNotifier {
 
   Future<void> _load(FullScreenKind kind, int generation) async {
     void failed() {
+      debugPrint('PROBE failed $kind');
       if (_generation == generation) _loading.remove(kind);
     }
 
     void loaded(AdWithoutView ad) {
+      debugPrint('PROBE loaded $kind');
       failed();
       if (!_allowed || generation != _generation) {
         ad.dispose();
@@ -176,7 +178,7 @@ class AdService extends ChangeNotifier {
             request: request,
             adLoadCallback: AppOpenAdLoadCallback(
               onAdLoaded: loaded,
-              onAdFailedToLoad: (_) => failed(),
+              onAdFailedToLoad: (error) { debugPrint('PROBE load error $error'); failed(); },
             ),
           );
         case FullScreenKind.interstitial:
@@ -185,7 +187,7 @@ class AdService extends ChangeNotifier {
             request: request,
             adLoadCallback: InterstitialAdLoadCallback(
               onAdLoaded: loaded,
-              onAdFailedToLoad: (_) => failed(),
+              onAdFailedToLoad: (error) { debugPrint('PROBE load error $error'); failed(); },
             ),
           );
         case FullScreenKind.rewarded:
@@ -194,11 +196,11 @@ class AdService extends ChangeNotifier {
             request: request,
             rewardedAdLoadCallback: RewardedAdLoadCallback(
               onAdLoaded: loaded,
-              onAdFailedToLoad: (_) => failed(),
+              onAdFailedToLoad: (error) { debugPrint('PROBE load error $error'); failed(); },
             ),
           );
       }
-    } catch (_) {
+    } catch (e) {debugPrint('PROBE error $e');
       failed();
     }
   }
@@ -263,8 +265,7 @@ class AdService extends ChangeNotifier {
 
     FullScreenContentCallback<T> callbacks<T extends AdWithoutView>() =>
         FullScreenContentCallback<T>(
-          onAdShowedFullScreenContent: (_) =>
-              pacing.shown(kind, DateTime.now()),
+          onAdShowedFullScreenContent: (_) { debugPrint('PROBE shown $kind'); pacing.shown(kind, DateTime.now()); },
           onAdDismissedFullScreenContent: (_) => finish(false),
           onAdFailedToShowFullScreenContent: (_, _) => finish(true),
         );
@@ -281,7 +282,7 @@ class AdService extends ChangeNotifier {
       } else {
         finish(true);
       }
-    } catch (_) {
+    } catch (e) {debugPrint('PROBE error $e');
       finish(true);
     }
     return done.future;

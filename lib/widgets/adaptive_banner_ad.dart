@@ -73,7 +73,7 @@ class _AdaptiveBannerAdWidgetState extends State<AdaptiveBannerAdWidget> {
         size: size,
         request: const AdRequest(),
         listener: BannerAdListener(
-          onAdLoaded: (ad) {
+          onAdLoaded: (ad) { debugPrint('PROBE loaded banner');
             if (!_current(request)) {
               ad.dispose();
               return;
@@ -83,7 +83,7 @@ class _AdaptiveBannerAdWidgetState extends State<AdaptiveBannerAdWidget> {
               _isLoaded = true;
             });
           },
-          onAdFailedToLoad: (ad, _) {
+          onAdImpression:(ad){debugPrint('PROBE impression banner');}, onAdFailedToLoad: (ad, error) {debugPrint('PROBE failed banner $error');
             ad.dispose();
             if (_current(request)) _loadedWidth = null;
           },
