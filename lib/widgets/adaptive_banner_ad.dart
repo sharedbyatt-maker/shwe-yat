@@ -2,7 +2,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 import '../config/ad_config.dart';
 
-/// Anchored Adaptive Banner Ad placed above the Bottom Navigation Bar.
+/// Top banner separated from the scrollable content and bottom navigation.
 /// Collapses smoothly to zero height when offline, unsupported, or failed to load.
 class AdaptiveBannerAdWidget extends StatefulWidget {
   const AdaptiveBannerAdWidget({
@@ -108,10 +108,13 @@ class _AdaptiveBannerAdWidgetState extends State<AdaptiveBannerAdWidget> {
       curve: Curves.easeOut,
       child: (!widget.enabled || !_isLoaded || _bannerAd == null)
           ? const SizedBox.shrink()
-          : SizedBox(
-              width: _bannerAd!.size.width.toDouble(),
-              height: _bannerAd!.size.height.toDouble(),
-              child: AdWidget(ad: _bannerAd!),
+          : Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: SizedBox(
+                width: _bannerAd!.size.width.toDouble(),
+                height: _bannerAd!.size.height.toDouble(),
+                child: AdWidget(ad: _bannerAd!),
+              ),
             ),
     );
   }

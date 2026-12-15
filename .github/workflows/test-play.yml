@@ -1,0 +1,22 @@
+name: Verify Play release
+on:
+  push:
+    branches: [codex/test-play-1]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - if: always()
+        run: flutter test --reporter expanded
