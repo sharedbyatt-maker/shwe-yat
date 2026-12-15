@@ -1,0 +1,50 @@
+name: Shwe Yat code 2 release check
+on:
+  push:
+    branches: [codex/verify-scroll-code2]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: flutter pub get
+      - name: Build live bundle for offline signing
+        run: |
+          sed -i 's/-Xmx1536m/-Xmx4g/;s/MaxMetaspaceSize=512m/MaxMetaspaceSize=1g/' android/gradle.properties
+          flutter build appbundle --release --no-pub --dart-define=SHWE_YAT_LIVE_ADS=true
+          cp build/app/outputs/bundle/release/*.aab unsigned.aab
+          sha256sum unsigned.aab
+      - uses: actions/upload-artifact@v4
+        with:
+          name: code2
+          path: unsigned.aab
+          retention-days: 1
+          compression-level: 0
+      - name: Check version, production app ID, 16 KB alignment
+        run: |
+          curl -fLsS --retry 3 https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o bt.jar
+          java -jar bt.jar validate --bundle=unsigned.aab
+          java -jar bt.jar dump manifest --bundle=unsigned.aab > manifest.xml
+          java -jar bt.jar dump config --bundle=unsigned.aab > config.json
+          grep -F 'android:versionCode="2"' manifest.xml
+          grep -F 'android:versionName="1.0.0"' manifest.xml
+          grep -F 'ca-app-pub-7351657203026829~4454115162' manifest.xml
+          grep -F 'PAGE_ALIGNMENT_16K' config.json
+          java -jar bt.jar build-apks --bundle=unsigned.aab --mode=universal --output=universal.apks
+          unzip -q universal.apks universal.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/zipalign" -c -P 16 4 universal.apk
+          "$tools/aapt" dump badging universal.apk | grep -E '^(package:|application-label:|targetSdkVersion:|native-code:)'
