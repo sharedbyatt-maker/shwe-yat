@@ -13,7 +13,7 @@ enum RewardedAdOutcome { unlocked, dismissedBeforeReward, unavailable }
 /// full-screen pacing, preloads and explicit rewarded unlocks.
 class AdService extends ChangeNotifier {
   static const String _yadayaUnlockedDateKey = 'yadaya_unlocked_date_v1';
-  final pacing = AdPacing(DateTime.now());
+  final pacing = AdPacing(DateTime.now().subtract(const Duration(minutes:1)));
   bool _initialized = false,
       _canRequestAds = false,
       _privacyOptionsRequired = false;
@@ -301,5 +301,14 @@ class AdService extends ChangeNotifier {
     _disposed = true;
     _invalidate();
     super.dispose();
+  }
+}
+
+extension SimulatedInventory on AdService {
+  void simulateReady([FullScreenKind? kind,AdWithoutView? item]){
+    _initialized=true;
+    _canRequestAds=true;
+    _loading.addAll(FullScreenKind.values);
+    if(kind!=null&&item!=null)_ready[kind]=(item,DateTime.now());
   }
 }

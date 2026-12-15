@@ -1,0 +1,21 @@
+name: Shwe Yat code 2 release check
+on:
+  push:
+    branches: [codex/qa-callbacks-2]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - if: always()
+        run: flutter test test/ad_callback_test.dart test/ad_pacing_test.dart --reporter expanded
