@@ -20,6 +20,23 @@ import 'services/weather_service.dart';
 import 'widgets/brand_emblem.dart';
 import 'theme/app_theme.dart';
 
+/// Stop at both edges without stretching, glowing or bouncing. Keep Material's
+/// normal drag devices, scrollbars and page snapping on every route.
+class ShweYatScrollBehavior extends MaterialScrollBehavior {
+  const ShweYatScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const ClampingScrollPhysics();
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
+}
+
 class ShweYatApp extends StatefulWidget {
   const ShweYatApp({
     super.key,
@@ -313,6 +330,7 @@ class _ShweYatAppState extends State<ShweYatApp> {
 
     return MaterialApp(
       title: 'Shwe Yat',
+      scrollBehavior: const ShweYatScrollBehavior(),
       debugShowCheckedModeBanner: false,
       theme: ShweYatTheme.light(),
       darkTheme: ShweYatTheme.dark(),
